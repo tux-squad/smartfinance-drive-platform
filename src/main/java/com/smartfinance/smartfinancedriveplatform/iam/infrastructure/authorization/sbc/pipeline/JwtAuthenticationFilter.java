@@ -96,7 +96,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private boolean isOnboardingAllowedPath(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return path != null && path.startsWith("/api/v1/profiles/reniec");
+        return path != null && (
+                path.startsWith("/api/v1/profiles/reniec") ||
+                path.startsWith("/api/v1/partners/sunat") ||
+                path.startsWith("/api/v1/partners/corporate-verification/lookup")
+        );
     }
 
     private String parseBearerToken(HttpServletRequest request) {
