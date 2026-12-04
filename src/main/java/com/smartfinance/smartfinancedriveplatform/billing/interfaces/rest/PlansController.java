@@ -33,10 +33,9 @@ public class PlansController {
     }
 
     /**
-     * Retrieves all active subscription plans. Available to all authenticated users.
+     * Retrieves all active subscription plans. Publicly accessible for B2B visitors.
      */
     @GetMapping
-    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<PlanResource>> getAllActivePlans() {
         var plans = planQueryService.handle(new GetAllActivePlansQuery());
         var resources = plans.stream()
@@ -46,10 +45,9 @@ public class PlansController {
     }
 
     /**
-     * Retrieves a specific plan by ID. Available to all authenticated users.
+     * Retrieves a specific plan by ID. Publicly accessible for B2B visitors.
      */
     @GetMapping("/{planId}")
-    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<PlanResource> getPlanById(@PathVariable Long planId) {
         var planOpt = planQueryService.handle(new GetPlanByIdQuery(planId));
         return planOpt
