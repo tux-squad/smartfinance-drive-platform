@@ -26,7 +26,9 @@ public final class CreditApplicationResourceFromEntityAssembler {
             domain.getRequestedAmount().currency(),
             domain.getEmploymentStatus(),
             domain.getStatus(),
-            domain.getNotes()
+            domain.getNotes(),
+            domain.isSandbox(),
+            java.time.Instant.now()
         );
     }
 }

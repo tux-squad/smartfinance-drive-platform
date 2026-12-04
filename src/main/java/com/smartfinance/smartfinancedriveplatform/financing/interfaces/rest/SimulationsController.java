@@ -9,14 +9,21 @@ import com.smartfinance.smartfinancedriveplatform.financing.domain.model.command
 import com.smartfinance.smartfinancedriveplatform.financing.domain.model.queries.GetAllSimulationsQuery;
 import com.smartfinance.smartfinancedriveplatform.financing.domain.model.queries.GetSimulationByIdQuery;
 import com.smartfinance.smartfinancedriveplatform.financing.domain.model.valueobjects.SimulationId;
+import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.resources.ApplySimulationResource;
 import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.resources.CreateSimulationResource;
 import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.resources.CreditApplicationResource;
 import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.resources.SimulationResource;
 import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.transform.CreateSimulationCommandFromResourceAssembler;
 import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.transform.CreditApplicationResourceFromEntityAssembler;
 import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.transform.SimulationResourceFromEntityAssembler;
+import com.smartfinance.smartfinancedriveplatform.profiles.application.queryservices.ProfileQueryService;
+import com.smartfinance.smartfinancedriveplatform.profiles.domain.model.aggregates.Profile;
+import com.smartfinance.smartfinancedriveplatform.profiles.domain.model.queries.GetProfileByUserIdQuery;
+import com.smartfinance.smartfinancedriveplatform.profiles.domain.model.valueobjects.UserId;
+import com.smartfinance.smartfinancedriveplatform.shared.domain.exceptions.DomainValidationException;
 import com.smartfinance.smartfinancedriveplatform.shared.domain.model.valueobjects.Money;
 import com.smartfinance.smartfinancedriveplatform.shared.infrastructure.security.SecurityUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,13 +42,23 @@ public class SimulationsController {
     private final SimulationCommandService simulationCommandService;
     private final SimulationQueryService simulationQueryService;
     private final CreditApplicationCommandService creditApplicationCommandService;
+    private final ProfileQueryService profileQueryService;
+
+    @Autowired
+    public SimulationsController(SimulationCommandService simulationCommandService,
+                                 SimulationQueryService simulationQueryService,
+                                 CreditApplicationCommandService creditApplicationCommandService,
+                                 ProfileQueryService profileQueryService) {
+        this.simulationCommandService = simulationCommandService;
+        this.simulationQueryService = simulationQueryService;
+        this.creditApplicationCommandService = creditApplicationCommandService;
+        this.profileQueryService = profileQueryService;
+    }
 
     public SimulationsController(SimulationCommandService simulationCommandService,
                                  SimulationQueryService simulationQueryService,
                                  CreditApplicationCommandService creditApplicationCommandService) {
-        this.simulationCommandService = simulationCommandService;
-        this.simulationQueryService = simulationQueryService;
-        this.creditApplicationCommandService = creditApplicationCommandService;
+        this(simulationCommandService, simulationQueryService, creditApplicationCommandService, null);
     }
 
     /**
@@ -98,7 +115,9 @@ public class SimulationsController {
      */
     @PostMapping("/{id}/apply")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<CreditApplicationResource> applyFromSimulation(@PathVariable UUID id) {
+    public ResponseEntity<CreditApplicationResource> applyFromSimulation(
+            @PathVariable UUID id,
+            @RequestBody(required = false) ApplySimulationResource resource) {
         String authUserId = SecurityUtils.getRequiredCurrentUserId();
         var simulationOpt = simulationQueryService.handle(new GetSimulationByIdQuery(new SimulationId(id)));
         if (simulationOpt.isEmpty()) {
@@ -107,9 +126,23 @@ public class SimulationsController {
 
         var sim = simulationOpt.get();
         UUID vehicleUuid = UUID.fromString(sim.getVehicleId());
-        UUID entityUuid = UUID.fromString(sim.getFinancialEntityId());
+        UUID entityUuid = (resource != null && resource.financialEntityId() != null)
+                ? resource.financialEntityId()
+                : UUID.fromString(sim.getFinancialEntityId());
+        boolean sandbox = resource != null && Boolean.TRUE.equals(resource.sandbox());
 
-        Money monthlyIncome = new Money(new BigDecimal("3000.00"), sim.getFinancedAmount().currency());
+        Money monthlyIncome;
+        String employmentStatus;
+        if (profileQueryService != null) {
+            Profile profile = profileQueryService.handle(new GetProfileByUserIdQuery(new UserId(authUserId)))
+                    .orElseThrow(() -> new DomainValidationException("profiles.error.profileRequired"));
+            monthlyIncome = profile.getMonthlyIncome();
+            employmentStatus = profile.getEmploymentStatus();
+        } else {
+            monthlyIncome = new Money(new BigDecimal("3000.00"), sim.getFinancedAmount().currency());
+            employmentStatus = "EMPLOYED";
+        }
+
         Money downPayment = sim.getDownPaymentAmount();
 
         var command = new CreateCreditApplicationCommand(
@@ -121,7 +154,8 @@ public class SimulationsController {
                 downPayment,
                 sim.getLoanTermMonths(),
                 monthlyIncome,
-                "EMPLOYED"
+                employmentStatus,
+                sandbox
         );
 
         var appOpt = creditApplicationCommandService.handle(command);
