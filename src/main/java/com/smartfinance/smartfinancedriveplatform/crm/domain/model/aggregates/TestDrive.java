@@ -22,6 +22,9 @@ public class TestDrive extends AbstractDomainAggregateRoot<TestDrive> {
     private LocalDateTime scheduledDateTime;
     private String status;
     private String notes;
+    private boolean sandbox;
+    private boolean reminderConsent;
+    private boolean reminderSent;
 
     public TestDrive(TestDriveId id, String buyerUserId, UUID vehicleId, UUID dealershipId, 
                      LocalDateTime scheduledDateTime, String status, String notes) {
@@ -32,6 +35,17 @@ public class TestDrive extends AbstractDomainAggregateRoot<TestDrive> {
         setScheduledDateTime(scheduledDateTime);
         setStatus(status);
         this.notes = notes;
+    }
+
+    public TestDrive withAutomationFlags(boolean sandbox, boolean reminderConsent, boolean reminderSent) {
+        this.sandbox = sandbox;
+        this.reminderConsent = reminderConsent;
+        this.reminderSent = reminderSent;
+        return this;
+    }
+
+    public void markReminderSent() {
+        this.reminderSent = true;
     }
 
     public TestDrive(String buyerUserId, UUID vehicleId, UUID dealershipId, LocalDateTime scheduledDateTime, String notes) {

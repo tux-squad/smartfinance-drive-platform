@@ -8,6 +8,7 @@ import com.smartfinance.smartfinancedriveplatform.shared.domain.model.aggregates
 import com.smartfinance.smartfinancedriveplatform.shared.domain.model.valueobjects.Money;
 
 import lombok.Getter;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +36,7 @@ public class Vehicle extends AbstractDomainAggregateRoot<Vehicle> {
     private String traction;
     private List<String> images = new ArrayList<>();
     private boolean inspectionVerified;
+    private Instant createdAt = Instant.now();
 
     /**
      * Constructor for reconstituting the aggregate from persistence.
@@ -248,6 +250,13 @@ public class Vehicle extends AbstractDomainAggregateRoot<Vehicle> {
 
     public Vehicle withInspectionVerified(boolean inspectionVerified) {
         this.inspectionVerified = inspectionVerified;
+        return this;
+    }
+
+    public Vehicle withCreatedAt(Instant createdAt) {
+        if (createdAt != null) {
+            this.createdAt = createdAt;
+        }
         return this;
     }
 }

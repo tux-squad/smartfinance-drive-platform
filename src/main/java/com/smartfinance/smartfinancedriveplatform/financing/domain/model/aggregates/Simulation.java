@@ -43,6 +43,7 @@ public class Simulation extends AbstractDomainAggregateRoot<Simulation> {
     private Percent discountRate;
     private LocalDate startDate;
     private Instant createdAt;
+    private boolean contactConsent;
 
     // Computed Output Fields
     private Money financedAmount;
@@ -99,6 +100,11 @@ public class Simulation extends AbstractDomainAggregateRoot<Simulation> {
 
     public Simulation withCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+        return this;
+    }
+
+    public Simulation withContactConsent(boolean contactConsent) {
+        this.contactConsent = contactConsent;
         return this;
     }
 

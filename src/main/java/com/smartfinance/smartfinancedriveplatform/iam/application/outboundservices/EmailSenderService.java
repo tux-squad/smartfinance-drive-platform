@@ -24,4 +24,11 @@ public interface EmailSenderService {
      * @param expirationMinutes Minutes until the code expires.
      */
     void sendEmailVerificationOtp(String toEmail, String otpCode, int expirationMinutes);
+
+    /**
+     * Sends a general transactional notification email (reminders, weekly digests).
+     */
+    default void sendNotificationEmail(String toEmail, String subject, String htmlBody) {
+        // Default no-op for legacy test doubles
+    }
 }

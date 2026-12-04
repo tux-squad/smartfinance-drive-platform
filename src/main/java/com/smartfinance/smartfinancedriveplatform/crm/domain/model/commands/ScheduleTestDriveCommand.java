@@ -8,5 +8,11 @@ public record ScheduleTestDriveCommand(
     UUID vehicleId,
     UUID dealershipId,
     LocalDateTime scheduledDateTime,
-    String notes
-) {}
+    String notes,
+    boolean sandbox,
+    boolean reminderConsent
+) {
+    public ScheduleTestDriveCommand(String buyerUserId, UUID vehicleId, UUID dealershipId, LocalDateTime scheduledDateTime, String notes) {
+        this(buyerUserId, vehicleId, dealershipId, scheduledDateTime, notes, false, false);
+    }
+}
