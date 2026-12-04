@@ -81,7 +81,7 @@ public class WebSecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/actuator/health").permitAll();
                     auth.requestMatchers("/api/v1/auth/**").permitAll();
-                    auth.requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/experiments/events", "/api/v1/experiments/assignments", "/api/v1/simulations/estimate").permitAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/experiments/events", "/api/v1/experiments/assignments", "/api/v1/simulations/estimate", "/api/v1/partners/demo-requests").permitAll();
                     auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/vehicles", "/api/v1/vehicles/**", "/api/v1/billing/plans", "/api/v1/billing/plans/**").permitAll();
                     if (swaggerEnabled) {
                         auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
