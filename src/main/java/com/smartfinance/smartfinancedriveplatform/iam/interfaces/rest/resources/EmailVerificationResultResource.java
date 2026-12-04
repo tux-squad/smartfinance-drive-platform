@@ -24,6 +24,9 @@ public record EmailVerificationResultResource(
         @Schema(description = "Proof of verification token", example = "b47c0b02-5e36-4c3e-8f24-9121a97d8b8a")
         String verificationToken,
 
+        @Schema(description = "Short-lived scoped JWT for onboarding steps such as RENIEC DNI lookup")
+        String onboardingToken,
+
         @Schema(description = "User-friendly status message", example = "Correo electrónico verificado exitosamente.")
         String message
 ) {

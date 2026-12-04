@@ -29,6 +29,7 @@ public class EmailVerificationResourceAssembler {
                 result.status() != null ? result.status().name() : null,
                 result.verifiedAt(),
                 result.verificationToken(),
+                result.onboardingToken(),
                 result.message()
         );
     }
