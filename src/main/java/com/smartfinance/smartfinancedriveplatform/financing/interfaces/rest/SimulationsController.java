@@ -23,6 +23,7 @@ import com.smartfinance.smartfinancedriveplatform.profiles.domain.model.valueobj
 import com.smartfinance.smartfinancedriveplatform.shared.domain.exceptions.DomainValidationException;
 import com.smartfinance.smartfinancedriveplatform.shared.domain.model.valueobjects.Money;
 import com.smartfinance.smartfinancedriveplatform.shared.infrastructure.security.SecurityUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -48,17 +49,20 @@ public class SimulationsController {
     public SimulationsController(SimulationCommandService simulationCommandService,
                                  SimulationQueryService simulationQueryService,
                                  CreditApplicationCommandService creditApplicationCommandService,
-                                 ProfileQueryService profileQueryService) {
+                                 ObjectProvider<ProfileQueryService> profileQueryServiceProvider) {
         this.simulationCommandService = simulationCommandService;
         this.simulationQueryService = simulationQueryService;
         this.creditApplicationCommandService = creditApplicationCommandService;
-        this.profileQueryService = profileQueryService;
+        this.profileQueryService = profileQueryServiceProvider != null ? profileQueryServiceProvider.getIfAvailable() : null;
     }
 
     public SimulationsController(SimulationCommandService simulationCommandService,
                                  SimulationQueryService simulationQueryService,
                                  CreditApplicationCommandService creditApplicationCommandService) {
-        this(simulationCommandService, simulationQueryService, creditApplicationCommandService, null);
+        this.simulationCommandService = simulationCommandService;
+        this.simulationQueryService = simulationQueryService;
+        this.creditApplicationCommandService = creditApplicationCommandService;
+        this.profileQueryService = null;
     }
 
     /**
