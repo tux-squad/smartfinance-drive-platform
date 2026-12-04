@@ -69,5 +69,8 @@ public class VehiclePersistenceEntity extends AuditableAbstractPersistenceEntity
     @CollectionTable(name = "vehicle_images", joinColumns = @JoinColumn(name = "vehicle_id"))
     @Column(name = "image_url")
     private List<String> images = new ArrayList<>();
+
+    @Column(name = "inspection_verified", nullable = false)
+    private boolean inspectionVerified = false;
 }
 

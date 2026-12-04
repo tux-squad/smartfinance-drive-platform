@@ -34,6 +34,7 @@ public class Vehicle extends AbstractDomainAggregateRoot<Vehicle> {
     private String engine;
     private String traction;
     private List<String> images = new ArrayList<>();
+    private boolean inspectionVerified;
 
     /**
      * Constructor for reconstituting the aggregate from persistence.
@@ -243,6 +244,11 @@ public class Vehicle extends AbstractDomainAggregateRoot<Vehicle> {
     public void updateDetails(FinancialEntityId financialEntityId, String brand, String model, 
                                int manufactureYear, String condition, Money price, String imagePath) {
         updateDetails(financialEntityId, brand, model, manufactureYear, condition, price, imagePath, this.status, this.mileage, this.transmission, this.engine, this.traction, this.images);
+    }
+
+    public Vehicle withInspectionVerified(boolean inspectionVerified) {
+        this.inspectionVerified = inspectionVerified;
+        return this;
     }
 }
 

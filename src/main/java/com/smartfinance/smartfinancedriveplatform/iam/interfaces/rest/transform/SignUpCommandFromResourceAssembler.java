@@ -27,10 +27,12 @@ public class SignUpCommandFromResourceAssembler {
                 }
             }
         }
+        boolean accepted = !Boolean.FALSE.equals(resource.termsAccepted());
         return new SignUpCommand(
                 new Username(resource.username()),
                 new Password(resource.password()),
-                roles
+                roles,
+                accepted
         );
     }
 }

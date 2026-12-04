@@ -60,6 +60,12 @@ public class UserJPAEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(name = "terms_accepted", nullable = false)
+    private boolean termsAccepted = true;
+
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
     public UserJPAEntity(String username, String password, List<Roles> roles) {
         this.username = username;
         this.password = password;

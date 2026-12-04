@@ -123,6 +123,9 @@ public class UserCommandServiceImpl implements UserCommandService {
     @Override
     @Transactional
     public Optional<User> handle(SignUpCommand command) {
+        if (!command.termsAccepted()) {
+            throw new DomainValidationException("iam.error.termsNotAccepted");
+        }
         var existingUserOpt = userRepository.findByUsername(command.username());
         if (existingUserOpt.isPresent()) {
             User existingUser = existingUserOpt.get();
@@ -136,7 +139,8 @@ public class UserCommandServiceImpl implements UserCommandService {
         }
 
         String hashedPassword = hashingService.encode(command.password().password());
-        User user = User.registerPending(command.username(), new Password(hashedPassword), command.roles());
+        User user = User.registerPending(command.username(), new Password(hashedPassword), command.roles())
+                .withTermsAcceptance(true, Instant.now());
         User savedUser = userRepository.save(user);
 
         return Optional.of(savedUser);
