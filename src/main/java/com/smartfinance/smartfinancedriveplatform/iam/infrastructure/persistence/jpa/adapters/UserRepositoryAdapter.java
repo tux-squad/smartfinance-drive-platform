@@ -1,6 +1,7 @@
 package com.smartfinance.smartfinancedriveplatform.iam.infrastructure.persistence.jpa.adapters;
 
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.aggregates.User;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.AccountStatus;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Password;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Username;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.repositories.UserRepository;
@@ -8,6 +9,7 @@ import com.smartfinance.smartfinancedriveplatform.iam.infrastructure.persistence
 import com.smartfinance.smartfinancedriveplatform.iam.infrastructure.persistence.jpa.repositories.SpringDataUserRepository;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -64,6 +66,16 @@ public class UserRepositoryAdapter implements UserRepository {
         return repository.count();
     }
 
+    @Override
+    public void deleteById(Long id) {
+        repository.deleteById(id);
+    }
+
+    @Override
+    public int deleteExpiredPendingUsers(Instant cutoff) {
+        return repository.deleteByAccountStatusAndCreatedAtBefore(AccountStatus.PENDING_VERIFICATION, cutoff);
+    }
+
     private UserJPAEntity toEntity(User domain) {
         UserJPAEntity entity = new UserJPAEntity(
                 domain.getUsername().username(),
@@ -76,6 +88,14 @@ public class UserRepositoryAdapter implements UserRepository {
         entity.setFailedLoginAttempts(domain.getFailedLoginAttempts());
         entity.setAccountLocked(domain.isAccountLocked());
         entity.setLockoutUntil(domain.getLockoutUntil());
+        entity.setAccountStatus(domain.getAccountStatus());
+        entity.setEmailVerified(domain.isEmailVerified());
+        entity.setIdentityVerified(domain.isIdentityVerified());
+        if (domain.getCreatedAt() != null) {
+            entity.setCreatedAt(domain.getCreatedAt());
+        }
+        entity.setTermsAccepted(domain.isTermsAccepted());
+        entity.setTermsAcceptedAt(domain.getTermsAcceptedAt());
         return entity;
     }
 
@@ -87,7 +107,11 @@ public class UserRepositoryAdapter implements UserRepository {
                 entity.getRoles(),
                 entity.getFailedLoginAttempts(),
                 entity.isAccountLocked(),
-                entity.getLockoutUntil()
-        );
+                entity.getLockoutUntil(),
+                entity.getAccountStatus(),
+                entity.isEmailVerified(),
+                entity.isIdentityVerified(),
+                entity.getCreatedAt()
+        ).withTermsAcceptance(entity.isTermsAccepted(), entity.getTermsAcceptedAt());
     }
 }

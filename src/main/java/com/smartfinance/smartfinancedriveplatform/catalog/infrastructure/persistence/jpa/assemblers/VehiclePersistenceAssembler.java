@@ -45,6 +45,7 @@ public final class VehiclePersistenceAssembler {
         entity.setEngine(domain.getEngine());
         entity.setTraction(domain.getTraction());
         entity.setImages(domain.getImages() != null ? new ArrayList<>(domain.getImages()) : new ArrayList<>());
+        entity.setInspectionVerified(domain.isInspectionVerified());
         return entity;
     }
 
@@ -71,7 +72,8 @@ public final class VehiclePersistenceAssembler {
             entity.getEngine(),
             entity.getTraction(),
             entity.getImages()
-        );
+        ).withInspectionVerified(entity.isInspectionVerified())
+                .withCreatedAt(entity.getCreatedAt());
     }
 }
 

@@ -33,7 +33,9 @@ public final class VehicleResourceFromEntityAssembler {
             vehicle.getTransmission(),
             vehicle.getEngine(),
             vehicle.getTraction(),
-            vehicle.getImages()
+            vehicle.getImages(),
+            vehicle.isInspectionVerified(),
+            java.time.Instant.now()
         );
     }
 }

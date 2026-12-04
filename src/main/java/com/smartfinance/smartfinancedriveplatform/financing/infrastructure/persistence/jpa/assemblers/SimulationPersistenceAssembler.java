@@ -53,6 +53,7 @@ public final class SimulationPersistenceAssembler {
         entity.setVan(domain.getVan().amount());
         entity.setTotalInterest(domain.getTotalInterest().amount());
         entity.setTotalAmount(domain.getTotalAmount().amount());
+        entity.setContactConsent(domain.isContactConsent());
 
         entity.getPaymentPeriods().clear();
         for (PaymentPeriod periodDomain : domain.getPaymentPeriods()) {
@@ -124,6 +125,7 @@ public final class SimulationPersistenceAssembler {
                 new Money(entity.getTotalInterest(), currency),
                 new Money(entity.getTotalAmount(), currency),
                 periods
-        );
+        ).withCreatedAt(entity.getCreatedAt())
+                .withContactConsent(entity.isContactConsent());
     }
 }

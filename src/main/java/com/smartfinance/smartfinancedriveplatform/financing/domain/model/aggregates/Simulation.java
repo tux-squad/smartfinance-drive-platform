@@ -11,6 +11,7 @@ import com.smartfinance.smartfinancedriveplatform.shared.domain.model.valueobjec
 import com.smartfinance.smartfinancedriveplatform.shared.domain.model.valueobjects.Percent;
 import lombok.Getter;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,6 +42,8 @@ public class Simulation extends AbstractDomainAggregateRoot<Simulation> {
     private Money initialFees;
     private Percent discountRate;
     private LocalDate startDate;
+    private Instant createdAt;
+    private boolean contactConsent;
 
     // Computed Output Fields
     private Money financedAmount;
@@ -92,6 +95,17 @@ public class Simulation extends AbstractDomainAggregateRoot<Simulation> {
         if (paymentPeriods != null) {
             this.paymentPeriods.addAll(paymentPeriods);
         }
+        this.createdAt = Instant.now();
+    }
+
+    public Simulation withCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+        return this;
+    }
+
+    public Simulation withContactConsent(boolean contactConsent) {
+        this.contactConsent = contactConsent;
+        return this;
     }
 
     /**

@@ -31,6 +31,7 @@ public final class CreditApplicationPersistenceAssembler {
         entity.setEmploymentStatus(domain.getEmploymentStatus());
         entity.setStatus(domain.getStatus());
         entity.setNotes(domain.getNotes());
+        entity.setSandbox(domain.isSandbox());
         return entity;
     }
 
@@ -47,7 +48,8 @@ public final class CreditApplicationPersistenceAssembler {
             new Money(entity.getMonthlyIncome(), entity.getCurrency()),
             entity.getEmploymentStatus(),
             entity.getStatus(),
-            entity.getNotes()
+            entity.getNotes(),
+            entity.isSandbox()
         );
     }
 }

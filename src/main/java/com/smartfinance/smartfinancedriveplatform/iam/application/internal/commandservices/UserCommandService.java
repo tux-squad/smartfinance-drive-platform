@@ -12,6 +12,7 @@ import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.Sign
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.RequestDealerRoleCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.RequestFinancialInstitutionRoleCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.UpdateUserRoleCommand;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.VerifyOnboardingIdentityCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.CorporateVerificationInitiated;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.CorporateVerificationResult;
 
@@ -48,4 +49,6 @@ public interface UserCommandService {
     CorporateVerificationInitiated handle(InitiateCorporateVerificationCommand command);
 
     CorporateVerificationResult handle(ConfirmCorporateVerificationCommand command);
+
+    Optional<User> handle(VerifyOnboardingIdentityCommand command);
 }

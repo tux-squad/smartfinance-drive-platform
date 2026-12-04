@@ -16,9 +16,10 @@ public class VehicleSpecification {
     public static Specification<VehiclePersistenceEntity> withFilter(GetAllVehiclesQuery query) {
         return (root, criteriaQuery, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.notEqual(cb.upper(root.get("status")), "SOLD"));
 
             if (query == null) {
-                return cb.conjunction();
+                return cb.and(predicates.toArray(new Predicate[0]));
             }
 
             if (query.brand() != null && !query.brand().isBlank()) {

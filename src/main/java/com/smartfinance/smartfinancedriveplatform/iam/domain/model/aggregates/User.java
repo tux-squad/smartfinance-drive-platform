@@ -1,5 +1,6 @@
 package com.smartfinance.smartfinancedriveplatform.iam.domain.model.aggregates;
 
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.AccountStatus;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Password;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Roles;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Username;
@@ -8,6 +9,7 @@ import com.smartfinance.smartfinancedriveplatform.shared.domain.model.aggregates
 
 import lombok.Getter;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,7 +17,7 @@ import java.util.List;
 
 /**
  * User aggregate root in the IAM Bounded Context.
- * Controls access identity, encrypted credentials, user roles, and login lockout.
+ * Controls access identity, encrypted credentials, user roles, verification lifecycle, and login lockout.
  */
 @Getter
 public class User extends AbstractDomainAggregateRoot<User> {
@@ -27,11 +29,27 @@ public class User extends AbstractDomainAggregateRoot<User> {
     private int failedLoginAttempts;
     private boolean accountLocked;
     private LocalDateTime lockoutUntil;
+    private AccountStatus accountStatus;
+    private boolean emailVerified;
+    private boolean identityVerified;
+    private Instant createdAt;
+    private boolean termsAccepted = true;
+    private Instant termsAcceptedAt;
 
     /**
-     * Reconstitution constructor for persistence adapters.
+     * Full reconstitution constructor for persistence adapters.
      */
-    public User(Long id, Username username, Password password, List<Roles> roles, int failedLoginAttempts, boolean accountLocked, LocalDateTime lockoutUntil) {
+    public User(Long id,
+                Username username,
+                Password password,
+                List<Roles> roles,
+                int failedLoginAttempts,
+                boolean accountLocked,
+                LocalDateTime lockoutUntil,
+                AccountStatus accountStatus,
+                boolean emailVerified,
+                boolean identityVerified,
+                Instant createdAt) {
         this.id = id;
         this.username = username;
         this.password = password;
@@ -41,10 +59,21 @@ public class User extends AbstractDomainAggregateRoot<User> {
         this.failedLoginAttempts = failedLoginAttempts;
         this.accountLocked = accountLocked;
         this.lockoutUntil = lockoutUntil;
+        this.accountStatus = accountStatus != null ? accountStatus : AccountStatus.ACTIVE;
+        this.emailVerified = emailVerified;
+        this.identityVerified = identityVerified;
+        this.createdAt = createdAt != null ? createdAt : Instant.now();
+    }
+
+    /**
+     * Reconstitution constructor for persistence adapters and legacy tests.
+     */
+    public User(Long id, Username username, Password password, List<Roles> roles, int failedLoginAttempts, boolean accountLocked, LocalDateTime lockoutUntil) {
+        this(id, username, password, roles, failedLoginAttempts, accountLocked, lockoutUntil, AccountStatus.ACTIVE, true, true, Instant.now());
     }
 
     public User(Long id, Username username, Password password, List<Roles> roles) {
-        this(id, username, password, roles, 0, false, null);
+        this(id, username, password, roles, 0, false, null, AccountStatus.ACTIVE, true, true, Instant.now());
     }
 
     /**
@@ -68,6 +97,22 @@ public class User extends AbstractDomainAggregateRoot<User> {
         this.failedLoginAttempts = 0;
         this.accountLocked = false;
         this.lockoutUntil = null;
+        this.accountStatus = AccountStatus.ACTIVE;
+        this.emailVerified = true;
+        this.identityVerified = true;
+        this.createdAt = Instant.now();
+    }
+
+    /**
+     * Creates a new user in {@link AccountStatus#PENDING_VERIFICATION} state requiring email and identity verification.
+     */
+    public static User registerPending(Username username, Password password, List<Roles> roles) {
+        User user = new User(username, password, roles);
+        user.accountStatus = AccountStatus.PENDING_VERIFICATION;
+        user.emailVerified = false;
+        user.identityVerified = false;
+        user.createdAt = Instant.now();
+        return user;
     }
 
     public void setUsername(Username username) {
@@ -130,5 +175,48 @@ public class User extends AbstractDomainAggregateRoot<User> {
         this.failedLoginAttempts = 0;
         this.accountLocked = false;
         this.lockoutUntil = null;
+    }
+
+    /**
+     * Marks the user's email address as verified and activates the account if identity is also verified.
+     */
+    public void markEmailVerified() {
+        this.emailVerified = true;
+        if (this.identityVerified) {
+            this.accountStatus = AccountStatus.ACTIVE;
+        }
+    }
+
+    /**
+     * Marks the user's personal identity (DNI) as verified and activates the account if email is also verified.
+     */
+    public void markIdentityVerified() {
+        this.identityVerified = true;
+        if (this.emailVerified) {
+            this.accountStatus = AccountStatus.ACTIVE;
+        }
+    }
+
+    /**
+     * Returns true if the user is still pending verification and was created before the given cutoff.
+     */
+    public boolean isPendingAndExpired(Instant cutoff) {
+        return this.accountStatus == AccountStatus.PENDING_VERIFICATION
+                && this.createdAt != null
+                && cutoff != null
+                && this.createdAt.isBefore(cutoff);
+    }
+
+    /**
+     * Returns true if the account has completed onboarding verification and is active.
+     */
+    public boolean isActive() {
+        return this.accountStatus == AccountStatus.ACTIVE;
+    }
+
+    public User withTermsAcceptance(boolean termsAccepted, Instant termsAcceptedAt) {
+        this.termsAccepted = termsAccepted;
+        this.termsAcceptedAt = termsAcceptedAt;
+        return this;
     }
 }

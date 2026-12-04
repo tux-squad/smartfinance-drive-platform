@@ -42,3 +42,6 @@ build/
 *-firebase-adminsdk-*.json
 firebase-credentials.json
 
+### Local Documentation ###
+docs/
+

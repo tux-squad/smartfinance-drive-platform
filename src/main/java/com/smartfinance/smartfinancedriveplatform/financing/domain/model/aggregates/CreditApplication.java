@@ -27,11 +27,20 @@ public class CreditApplication extends AbstractDomainAggregateRoot<CreditApplica
     private String employmentStatus;
     private String status; // PENDING, IN_REVIEW, PRE_APPROVED, REJECTED, DISBURSED
     private String notes;
+    private boolean sandbox;
 
     public CreditApplication(CreditApplicationId id, String applicantUserId, UUID vehicleId, 
                              UUID financialEntityId, UUID simulationId, Money requestedAmount, 
                              Money downPayment, int termMonths, Money monthlyIncome, 
                              String employmentStatus, String status, String notes) {
+        this(id, applicantUserId, vehicleId, financialEntityId, simulationId, requestedAmount,
+             downPayment, termMonths, monthlyIncome, employmentStatus, status, notes, false);
+    }
+
+    public CreditApplication(CreditApplicationId id, String applicantUserId, UUID vehicleId, 
+                             UUID financialEntityId, UUID simulationId, Money requestedAmount, 
+                             Money downPayment, int termMonths, Money monthlyIncome, 
+                             String employmentStatus, String status, String notes, boolean sandbox) {
         this.id = id;
         setApplicantUserId(applicantUserId);
         setVehicleId(vehicleId);
@@ -44,6 +53,7 @@ public class CreditApplication extends AbstractDomainAggregateRoot<CreditApplica
         setEmploymentStatus(employmentStatus);
         setStatus(status);
         this.notes = notes;
+        this.sandbox = sandbox;
     }
 
     public CreditApplication(String applicantUserId, UUID vehicleId, UUID financialEntityId, 
@@ -51,7 +61,15 @@ public class CreditApplication extends AbstractDomainAggregateRoot<CreditApplica
                              int termMonths, Money monthlyIncome, String employmentStatus) {
         this(new CreditApplicationId(UUID.randomUUID()), applicantUserId, vehicleId, 
              financialEntityId, simulationId, requestedAmount, downPayment, 
-             termMonths, monthlyIncome, employmentStatus, "PENDING", null);
+             termMonths, monthlyIncome, employmentStatus, "PENDING", null, false);
+    }
+
+    public CreditApplication(String applicantUserId, UUID vehicleId, UUID financialEntityId, 
+                             UUID simulationId, Money requestedAmount, Money downPayment, 
+                             int termMonths, Money monthlyIncome, String employmentStatus, boolean sandbox) {
+        this(new CreditApplicationId(UUID.randomUUID()), applicantUserId, vehicleId, 
+             financialEntityId, simulationId, requestedAmount, downPayment, 
+             termMonths, monthlyIncome, employmentStatus, "PENDING", null, sandbox);
     }
 
     public void setApplicantUserId(String applicantUserId) {

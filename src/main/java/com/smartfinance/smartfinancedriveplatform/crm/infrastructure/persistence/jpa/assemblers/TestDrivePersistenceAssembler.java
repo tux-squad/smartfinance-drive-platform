@@ -19,6 +19,9 @@ public final class TestDrivePersistenceAssembler {
         entity.setScheduledDateTime(domain.getScheduledDateTime());
         entity.setStatus(domain.getStatus());
         entity.setNotes(domain.getNotes());
+        entity.setSandbox(domain.isSandbox());
+        entity.setReminderConsent(domain.isReminderConsent());
+        entity.setReminderSent(domain.isReminderSent());
         return entity;
     }
 
@@ -31,6 +34,6 @@ public final class TestDrivePersistenceAssembler {
             entity.getScheduledDateTime(),
             entity.getStatus(),
             entity.getNotes()
-        );
+        ).withAutomationFlags(entity.isSandbox(), entity.isReminderConsent(), entity.isReminderSent());
     }
 }

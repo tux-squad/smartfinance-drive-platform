@@ -21,10 +21,11 @@ public record CreditApplicationResource(
     String employmentStatus,
     String status,
     String notes,
+    boolean sandbox,
     Instant createdAt
 ) {
     public CreditApplicationResource(UUID id, String applicantUserId, UUID vehicleId, UUID financialEntityId, UUID simulationId, BigDecimal requestedAmount, BigDecimal downPayment, int termMonths, BigDecimal monthlyIncome, String currency, String employmentStatus, String status, String notes) {
-        this(id, applicantUserId, vehicleId, financialEntityId, simulationId, requestedAmount, downPayment, termMonths, monthlyIncome, currency, employmentStatus, status, notes, Instant.now());
+        this(id, applicantUserId, vehicleId, financialEntityId, simulationId, requestedAmount, downPayment, termMonths, monthlyIncome, currency, employmentStatus, status, notes, false, Instant.now());
     }
 }
 

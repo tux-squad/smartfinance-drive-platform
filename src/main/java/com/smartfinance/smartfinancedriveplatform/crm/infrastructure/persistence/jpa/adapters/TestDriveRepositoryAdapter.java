@@ -8,6 +8,7 @@ import com.smartfinance.smartfinancedriveplatform.crm.infrastructure.persistence
 import com.smartfinance.smartfinancedriveplatform.crm.infrastructure.persistence.jpa.repositories.SpringDataTestDriveRepository;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -45,6 +46,15 @@ public class TestDriveRepositoryAdapter implements TestDriveRepository {
     @Override
     public List<TestDrive> findAllByDealershipId(UUID dealershipId) {
         return repository.findAllByDealershipId(dealershipId).stream()
+                .map(TestDrivePersistenceAssembler::toDomain)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<TestDrive> findPendingReminders(LocalDateTime from, LocalDateTime to) {
+        return repository.findAllByStatusNotAndSandboxFalseAndReminderConsentTrueAndReminderSentFalseAndScheduledDateTimeBetween(
+                        "CANCELLED", from, to)
+                .stream()
                 .map(TestDrivePersistenceAssembler::toDomain)
                 .collect(Collectors.toList());
     }

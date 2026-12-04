@@ -101,6 +101,9 @@ public class SimulationPersistenceEntity extends AuditableAbstractPersistenceEnt
     @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalAmount;
 
+    @Column(name = "contact_consent", nullable = false)
+    private boolean contactConsent = false;
+
     @OneToMany(mappedBy = "simulation", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<PaymentPeriodPersistenceEntity> paymentPeriods = new ArrayList<>();
 
