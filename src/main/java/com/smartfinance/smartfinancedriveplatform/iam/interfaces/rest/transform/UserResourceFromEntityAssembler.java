@@ -16,7 +16,10 @@ public class UserResourceFromEntityAssembler {
         return new UserResource(
                 user.getId(),
                 user.getUsername().username(),
-                roleNames
+                roleNames,
+                user.getAccountStatus().name(),
+                user.isEmailVerified(),
+                user.isIdentityVerified()
         );
     }
 }
