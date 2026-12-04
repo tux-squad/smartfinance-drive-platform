@@ -1,6 +1,6 @@
 package com.smartfinance.smartfinancedriveplatform.analytics.application.internal;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.smartfinance.smartfinancedriveplatform.analytics.application.internal.commandservices.ExperimentCommandServiceImpl;
 import com.smartfinance.smartfinancedriveplatform.analytics.application.internal.queryservices.ExperimentQueryServiceImpl;
 import com.smartfinance.smartfinancedriveplatform.analytics.domain.model.aggregates.ExperimentAssignment;

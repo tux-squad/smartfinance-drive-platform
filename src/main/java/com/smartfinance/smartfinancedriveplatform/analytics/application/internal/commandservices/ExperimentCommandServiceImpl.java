@@ -1,7 +1,7 @@
 package com.smartfinance.smartfinancedriveplatform.analytics.application.internal.commandservices;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.smartfinance.smartfinancedriveplatform.analytics.application.commandservices.ExperimentCommandService;
 import com.smartfinance.smartfinancedriveplatform.analytics.domain.model.aggregates.ExperimentAssignment;
 import com.smartfinance.smartfinancedriveplatform.analytics.domain.model.aggregates.ExperimentEvent;
@@ -138,7 +138,7 @@ public class ExperimentCommandServiceImpl implements ExperimentCommandService {
         });
         try {
             return objectMapper.writeValueAsString(clean);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new DomainValidationException("analytics.error.metadata.invalid");
         }
     }
