@@ -110,6 +110,15 @@ public class EmailSenderServiceImpl implements EmailSenderService {
         dispatchViaSmtp(toEmail, subject, htmlBody);
     }
 
+    @Override
+    public void sendNotificationEmail(String toEmail, String subject, String htmlBody) {
+        log.info("Sending notification email [{}] to [{}]", subject, toEmail);
+        if (dispatchViaBrevo(toEmail, toEmail, subject, htmlBody)) {
+            return;
+        }
+        dispatchViaSmtp(toEmail, subject, htmlBody);
+    }
+
     private boolean dispatchViaBrevo(String toEmail, String recipientName, String subject, String htmlBody) {
         if (brevoApiKey.isBlank()) {
             return false;
