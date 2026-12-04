@@ -186,78 +186,100 @@ public class EmailSenderServiceImpl implements EmailSenderService {
     }
 
     private String buildHtmlBodyForEmailVerification(String otpCode, int expirationMinutes) {
-        return """
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <meta charset="UTF-8">
-                    <title>Verificación de Correo Electrónico</title>
-                </head>
-                <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 30px;">
-                    <div style="max-width: 580px; margin: 0 auto; background-color: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 32px; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
-                        <div style="text-align: center; margin-bottom: 24px;">
-                            <h1 style="color: #38bdf8; margin: 0; font-size: 26px; letter-spacing: 0.5px;">SmartFinance Drive</h1>
-                            <p style="color: #94a3b8; margin: 4px 0 0 0; font-size: 14px;">Plataforma de Financiamiento y Crédito Vehicular</p>
-                        </div>
-                        <div style="background-color: #0f172a; border-radius: 8px; padding: 20px; margin-bottom: 24px; border-left: 4px solid #38bdf8;">
-                            <h2 style="color: #f1f5f9; margin: 0 0 8px 0; font-size: 18px;">Verificación de Correo Electrónico</h2>
-                            <p style="color: #cbd5e1; margin: 0; font-size: 14px; line-height: 1.5;">
-                                Se ha solicitado la verificación de tu dirección de correo electrónico en SmartFinance Drive.
-                            </p>
-                        </div>
-                        <div style="text-align: center; margin: 32px 0;">
-                            <p style="color: #94a3b8; font-size: 13px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px;">Tu código de seguridad de 6 dígitos:</p>
-                            <div style="display: inline-block; background: linear-gradient(135deg, #0284c7, #2563eb); color: #ffffff; font-size: 36px; font-weight: 800; letter-spacing: 8px; padding: 16px 36px; border-radius: 10px; box-shadow: 0 4px 15px rgba(37,99,235,0.4);">
-                                %s
-                            </div>
-                            <p style="color: #f59e0b; font-size: 13px; margin-top: 12px;">⏰ Válido durante %d minutos (uso único).</p>
-                        </div>
-                        <div style="border-top: 1px solid #334155; padding-top: 20px; color: #64748b; font-size: 12px; line-height: 1.5;">
-                            <p style="margin: 0 0 6px 0;">⚠️ <strong>Aviso de Seguridad:</strong> Si no solicitaste este código, puedes ignorar este mensaje con seguridad. Ningún colaborador de SmartFinance Drive te solicitará este código.</p>
-                            <p style="margin: 0;">© 2026 SmartFinance Drive Platform. Todos los derechos reservados.</p>
-                        </div>
-                    </div>
-                </body>
-                </html>
-                """.formatted(otpCode, expirationMinutes);
+        String preheader = "Tu código de verificación es " + otpCode + ". Válido por " + expirationMinutes + " minutos.";
+        String introHtml = "Recibimos una solicitud para verificar tu dirección de correo electrónico en <strong>SmartFinance Drive</strong>. "
+                + "Ingresa el siguiente código de verificación para continuar. Este código es válido por <strong>"
+                + expirationMinutes + " minutos</strong>.";
+        return buildOtpEmailTemplate(preheader, "Verifica tu correo electrónico", introHtml, otpCode);
     }
 
     private String buildHtmlBody(String recipientName, String entityName, String otpCode, int expirationMinutes) {
         String greeting = (recipientName != null && !recipientName.isBlank()) ? recipientName : "Representante Corporativo";
+        String preheader = "Tu código de verificación corporativa es " + otpCode + ". Válido por " + expirationMinutes + " minutos.";
+        String introHtml = "Estimado(a) <strong>" + greeting + "</strong>, se solicitó la validación institucional para <strong>"
+                + entityName + "</strong>. Ingresa el siguiente código de verificación para completar el proceso. "
+                + "Este código es válido por <strong>" + expirationMinutes + " minutos</strong>.";
+        return buildOtpEmailTemplate(preheader, "Verificación de identidad corporativa", introHtml, otpCode);
+    }
+
+    private String buildOtpEmailTemplate(String preheader, String heading, String introHtml, String otpCode) {
         return """
                 <!DOCTYPE html>
-                <html>
+                <html lang="es">
                 <head>
                     <meta charset="UTF-8">
-                    <title>Verificación Corporativa B2B</title>
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+                    <title>%s</title>
+                    <style>
+                        body, table, td, a { -webkit-text-size-adjust: 100%%; -ms-text-size-adjust: 100%%; }
+                        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+                        table { border-collapse: collapse !important; }
+                        @media screen and (max-width: 600px) {
+                            .email-container { width: 100%% !important; }
+                            .content-cell { padding: 24px !important; }
+                            .otp-code { font-size: 30px !important; letter-spacing: 6px !important; }
+                        }
+                    </style>
                 </head>
-                <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 30px;">
-                    <div style="max-width: 580px; margin: 0 auto; background-color: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 32px; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
-                        <div style="text-align: center; margin-bottom: 24px;">
-                            <h1 style="color: #38bdf8; margin: 0; font-size: 26px; letter-spacing: 0.5px;">SmartFinance Drive</h1>
-                            <p style="color: #94a3b8; margin: 4px 0 0 0; font-size: 14px;">Plataforma B2B de Financiamiento y Concesionarias</p>
-                        </div>
-                        <div style="background-color: #0f172a; border-radius: 8px; padding: 20px; margin-bottom: 24px; border-left: 4px solid #38bdf8;">
-                            <h2 style="color: #f1f5f9; margin: 0 0 8px 0; font-size: 18px;">Verificación de Identidad Corporativa</h2>
-                            <p style="color: #cbd5e1; margin: 0; font-size: 14px; line-height: 1.5;">
-                                Estimado(a) <strong>%s</strong>, se ha solicitado la vinculación y validación institucional para la entidad:
-                            </p>
-                            <p style="color: #38bdf8; font-size: 16px; font-weight: bold; margin: 8px 0 0 0;">%s</p>
-                        </div>
-                        <div style="text-align: center; margin: 32px 0;">
-                            <p style="color: #94a3b8; font-size: 13px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px;">Tu código de seguridad de 6 dígitos:</p>
-                            <div style="display: inline-block; background: linear-gradient(135deg, #0284c7, #2563eb); color: #ffffff; font-size: 36px; font-weight: 800; letter-spacing: 8px; padding: 16px 36px; border-radius: 10px; box-shadow: 0 4px 15px rgba(37,99,235,0.4);">
-                                %s
-                            </div>
-                            <p style="color: #f59e0b; font-size: 13px; margin-top: 12px;">⏰ Válido durante %d minutos (uso único).</p>
-                        </div>
-                        <div style="border-top: 1px solid #334155; padding-top: 20px; color: #64748b; font-size: 12px; line-height: 1.5;">
-                            <p style="margin: 0 0 6px 0;">⚠️ <strong>Aviso de Seguridad:</strong> Si no solicitaste esta vinculación, por favor ignora este correo. Ningún colaborador de SmartFinance Drive te solicitará este código.</p>
-                            <p style="margin: 0;">© 2026 SmartFinance Drive Platform. Todos los derechos reservados.</p>
-                        </div>
+                <body style="margin: 0; padding: 0; background-color: #f4f4f7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+                    <div style="display: none; font-size: 1px; color: #f4f4f7; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all;">
+                        %s
                     </div>
+                    <table border="0" cellpadding="0" cellspacing="0" width="100%%" style="background-color: #f4f4f7; table-layout: fixed;">
+                        <tr>
+                            <td align="center" style="padding: 40px 16px;">
+                                <table border="0" cellpadding="0" cellspacing="0" width="560" class="email-container" style="background-color: #ffffff; border-radius: 8px; border: 1px solid #eaedf1;">
+                                    <tr>
+                                        <td align="left" style="padding: 32px 40px 16px 40px; border-bottom: 1px solid #f1f5f9;">
+                                            <span style="font-size: 18px; font-weight: 700; color: #111827; letter-spacing: -0.3px;">SmartFinance Drive</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="content-cell" style="padding: 28px 40px 32px 40px;">
+                                            <table border="0" cellpadding="0" cellspacing="0" width="100%%">
+                                                <tr>
+                                                    <td style="color: #111827; font-size: 20px; font-weight: 600; line-height: 28px; padding-bottom: 12px; letter-spacing: -0.2px;">
+                                                        %s
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="color: #4b5563; font-size: 15px; line-height: 24px; padding-bottom: 24px;">
+                                                        %s
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td align="center" style="padding-bottom: 24px;">
+                                                        <table border="0" cellpadding="0" cellspacing="0" width="100%%" style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px;">
+                                                            <tr>
+                                                                <td align="center" class="otp-code" style="padding: 22px 12px; font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, Courier, monospace; font-size: 34px; font-weight: 700; color: #111827; letter-spacing: 8px;">
+                                                                    %s
+                                                                </td>
+                                                            </tr>
+                                                        </table>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="color: #6b7280; font-size: 13px; line-height: 20px; border-top: 1px solid #f1f5f9; padding-top: 18px;">
+                                                        Si no solicitaste este código, puedes ignorar este mensaje de forma segura. Por tu seguridad, nunca compartas este código con terceros.
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <table border="0" cellpadding="0" cellspacing="0" width="560" class="email-container">
+                                    <tr>
+                                        <td align="center" style="padding: 20px 0; color: #9ca3af; font-size: 12px; line-height: 18px;">
+                                            &copy; 2026 SmartFinance Drive. Todos los derechos reservados.
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
                 </body>
                 </html>
-                """.formatted(greeting, entityName, otpCode, expirationMinutes);
+                """.formatted(heading, preheader, heading, introHtml, otpCode);
     }
 }
