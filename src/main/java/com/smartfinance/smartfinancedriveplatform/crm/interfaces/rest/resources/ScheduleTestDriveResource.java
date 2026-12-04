@@ -14,5 +14,11 @@ public record ScheduleTestDriveResource(
     @NotNull(message = "Scheduled date time is required")
     LocalDateTime scheduledDateTime,
 
-    String notes
-) {}
+    String notes,
+    Boolean sandbox,
+    Boolean reminderConsent
+) {
+    public ScheduleTestDriveResource(UUID vehicleId, UUID dealershipId, LocalDateTime scheduledDateTime, String notes) {
+        this(vehicleId, dealershipId, scheduledDateTime, notes, Boolean.FALSE, Boolean.FALSE);
+    }
+}

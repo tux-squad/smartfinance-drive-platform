@@ -39,4 +39,13 @@ public class TestDrivePersistenceEntity extends AuditableAbstractPersistenceEnti
 
     @Column(name = "notes", length = 1000)
     private String notes;
+
+    @Column(name = "sandbox", nullable = false)
+    private boolean sandbox = false;
+
+    @Column(name = "reminder_consent", nullable = false)
+    private boolean reminderConsent = false;
+
+    @Column(name = "reminder_sent", nullable = false)
+    private boolean reminderSent = false;
 }

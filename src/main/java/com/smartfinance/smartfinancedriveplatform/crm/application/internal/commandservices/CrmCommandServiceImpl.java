@@ -7,6 +7,7 @@ import com.smartfinance.smartfinancedriveplatform.crm.domain.model.commands.*;
 import com.smartfinance.smartfinancedriveplatform.crm.domain.model.entities.ProspectNote;
 import com.smartfinance.smartfinancedriveplatform.crm.domain.repositories.ProspectRepository;
 import com.smartfinance.smartfinancedriveplatform.crm.domain.repositories.TestDriveRepository;
+import com.smartfinance.smartfinancedriveplatform.shared.domain.exceptions.DomainValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -69,13 +70,21 @@ public class CrmCommandServiceImpl implements CrmCommandService {
     @Override
     @Transactional
     public Optional<TestDrive> handle(ScheduleTestDriveCommand command) {
+        var requestedSlot = command.scheduledDateTime().truncatedTo(java.time.temporal.ChronoUnit.HOURS);
+        boolean conflict = testDriveRepository.findAllByDealershipId(command.dealershipId()).stream()
+                .filter(td -> !"CANCELLED".equalsIgnoreCase(td.getStatus()))
+                .anyMatch(td -> td.getScheduledDateTime().truncatedTo(java.time.temporal.ChronoUnit.HOURS).equals(requestedSlot));
+        if (conflict) {
+            throw new DomainValidationException("crm.error.testDrive.slotUnavailable");
+        }
+
         TestDrive testDrive = new TestDrive(
                 command.buyerUserId(),
                 command.vehicleId(),
                 command.dealershipId(),
                 command.scheduledDateTime(),
                 command.notes()
-        );
+        ).withAutomationFlags(command.sandbox(), command.reminderConsent(), false);
         TestDrive saved = testDriveRepository.save(testDrive);
         return Optional.of(saved);
     }

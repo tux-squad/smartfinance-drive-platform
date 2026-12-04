@@ -160,7 +160,9 @@ public class CrmController {
                 resource.vehicleId(),
                 resource.dealershipId(),
                 resource.scheduledDateTime(),
-                resource.notes()
+                resource.notes(),
+                Boolean.TRUE.equals(resource.sandbox()),
+                Boolean.TRUE.equals(resource.reminderConsent())
         );
         var testDriveOpt = commandService.handle(command);
         return testDriveOpt
