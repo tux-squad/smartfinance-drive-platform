@@ -30,6 +30,9 @@ public class JwtTokenService implements TokenService {
     @Value("${authorization.jwt.refresh-expiration-ms:604800000}") // 7 days default
     private long refreshExpirationMs;
 
+    @Value("${authorization.jwt.onboarding-expiration-ms:900000}") // 15 minutes default
+    private long onboardingExpirationMs = 900000L;
+
     @PostConstruct
     public void validateSecret() {
         if (secret == null || secret.isBlank() || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
@@ -106,6 +109,31 @@ public class JwtTokenService implements TokenService {
                 .notBefore(now)
                 .subject(username)
                 .claim("type", "reset")
+                .issuedAt(now)
+                .expiration(expiryDate)
+                .signWith(getSigningKey())
+                .compact();
+    }
+
+    @Override
+    public String generateOnboardingToken(Long userId, String username) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + onboardingExpirationMs);
+
+        var builder = Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .issuer(ISSUER)
+                .audience().add(AUDIENCE).and()
+                .notBefore(now)
+                .subject(username)
+                .claim("roles", List.of("ROLE_ONBOARDING"))
+                .claim("type", "onboarding");
+
+        if (userId != null) {
+            builder.claim("userId", userId.toString());
+        }
+
+        return builder
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(getSigningKey())
