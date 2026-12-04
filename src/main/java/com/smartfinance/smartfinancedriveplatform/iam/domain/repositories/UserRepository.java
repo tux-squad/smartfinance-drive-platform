@@ -5,6 +5,7 @@ import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,4 +27,8 @@ public interface UserRepository {
     Page<User> findAll(Pageable pageable);
 
     long count();
+
+    void deleteById(Long id);
+
+    int deleteExpiredPendingUsers(Instant cutoff);
 }

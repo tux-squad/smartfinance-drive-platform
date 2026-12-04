@@ -10,7 +10,9 @@ import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.Veri
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.EmailVerificationResult;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.EmailVerificationSent;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.EmailVerificationStatus;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Username;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.repositories.EmailVerificationSessionRepository;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.repositories.UserRepository;
 import com.smartfinance.smartfinancedriveplatform.shared.domain.exceptions.DomainValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,24 +36,35 @@ public class EmailVerificationCommandServiceImpl implements EmailVerificationCom
     private final EmailSenderService emailSenderService;
     private final OtpGeneratorService otpGeneratorService;
     private final EmailValidationService emailValidationService;
+    private final UserRepository userRepository;
 
     @org.springframework.beans.factory.annotation.Autowired
     public EmailVerificationCommandServiceImpl(
             EmailVerificationSessionRepository sessionRepository,
             EmailSenderService emailSenderService,
             OtpGeneratorService otpGeneratorService,
-            EmailValidationService emailValidationService) {
+            EmailValidationService emailValidationService,
+            UserRepository userRepository) {
         this.sessionRepository = sessionRepository;
         this.emailSenderService = emailSenderService;
         this.otpGeneratorService = otpGeneratorService;
         this.emailValidationService = emailValidationService;
+        this.userRepository = userRepository;
+    }
+
+    public EmailVerificationCommandServiceImpl(
+            EmailVerificationSessionRepository sessionRepository,
+            EmailSenderService emailSenderService,
+            OtpGeneratorService otpGeneratorService,
+            EmailValidationService emailValidationService) {
+        this(sessionRepository, emailSenderService, otpGeneratorService, emailValidationService, null);
     }
 
     public EmailVerificationCommandServiceImpl(
             EmailVerificationSessionRepository sessionRepository,
             EmailSenderService emailSenderService,
             OtpGeneratorService otpGeneratorService) {
-        this(sessionRepository, emailSenderService, otpGeneratorService, EmailValidationResultDto::fallbackValid);
+        this(sessionRepository, emailSenderService, otpGeneratorService, EmailValidationResultDto::fallbackValid, null);
     }
 
     @Override
@@ -152,6 +165,12 @@ public class EmailVerificationCommandServiceImpl implements EmailVerificationCom
         }
 
         EmailVerificationSession saved = sessionRepository.save(session);
+        if (userRepository != null) {
+            userRepository.findByUsername(new Username(email)).ifPresent(user -> {
+                user.markEmailVerified();
+                userRepository.save(user);
+            });
+        }
         log.info("Email [{}] verified successfully (session: {})", maskEmail(email), saved.getId());
 
         return new EmailVerificationResult(

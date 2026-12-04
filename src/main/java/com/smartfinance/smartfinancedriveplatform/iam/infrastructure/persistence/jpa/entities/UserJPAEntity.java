@@ -1,11 +1,13 @@
 package com.smartfinance.smartfinancedriveplatform.iam.infrastructure.persistence.jpa.entities;
 
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.AccountStatus;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Roles;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +46,19 @@ public class UserJPAEntity {
 
     @Column(name = "lockout_until")
     private LocalDateTime lockoutUntil;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_status", nullable = false, length = 30)
+    private AccountStatus accountStatus = AccountStatus.ACTIVE;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = true;
+
+    @Column(name = "identity_verified", nullable = false)
+    private boolean identityVerified = true;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt = Instant.now();
 
     public UserJPAEntity(String username, String password, List<Roles> roles) {
         this.username = username;
