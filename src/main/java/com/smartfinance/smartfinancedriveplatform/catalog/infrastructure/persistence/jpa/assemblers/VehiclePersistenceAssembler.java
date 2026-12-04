@@ -72,7 +72,8 @@ public final class VehiclePersistenceAssembler {
             entity.getEngine(),
             entity.getTraction(),
             entity.getImages()
-        ).withInspectionVerified(entity.isInspectionVerified());
+        ).withInspectionVerified(entity.isInspectionVerified())
+                .withCreatedAt(entity.getCreatedAt());
     }
 }
 
