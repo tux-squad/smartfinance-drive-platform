@@ -106,15 +106,25 @@ public class UserCommandServiceImpl implements UserCommandService {
         this(userRepository, hashingService, tokenService, googleTokenVerifierService, tokenBlacklistService, sunatRucVerifierService, financialEntityCommandService, null, null, null, null, null, null, null);
     }
 
+    private static final long PENDING_VERIFICATION_TTL_HOURS = 24;
+
     @Override
     @Transactional
     public Optional<User> handle(SignUpCommand command) {
-        if (userRepository.existsByUsername(command.username())) {
-            throw new DomainValidationException("iam.error.username.alreadyExists");
+        var existingUserOpt = userRepository.findByUsername(command.username());
+        if (existingUserOpt.isPresent()) {
+            User existingUser = existingUserOpt.get();
+            Instant expirationCutoff = Instant.now().minus(PENDING_VERIFICATION_TTL_HOURS, ChronoUnit.HOURS);
+            if (existingUser.isPendingAndExpired(expirationCutoff)) {
+                LOGGER.info("Replacing expired pending verification user [{}]", command.username().username());
+                userRepository.deleteById(existingUser.getId());
+            } else {
+                throw new DomainValidationException("iam.error.username.alreadyExists");
+            }
         }
 
         String hashedPassword = hashingService.encode(command.password().password());
-        User user = new User(command.username(), new Password(hashedPassword), command.roles());
+        User user = User.registerPending(command.username(), new Password(hashedPassword), command.roles());
         User savedUser = userRepository.save(user);
 
         return Optional.of(savedUser);
@@ -145,6 +155,10 @@ public class UserCommandServiceImpl implements UserCommandService {
         if (user.getFailedLoginAttempts() > 0) {
             user.resetFailedLoginAttempts();
             userRepository.save(user);
+        }
+
+        if (!user.isActive()) {
+            throw new DomainValidationException("iam.error.accountPendingVerification");
         }
 
         var roleNames = user.getRoles().stream()
