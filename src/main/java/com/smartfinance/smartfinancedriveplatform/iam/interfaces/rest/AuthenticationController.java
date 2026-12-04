@@ -7,6 +7,7 @@ import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.Refr
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.ResetPasswordCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.SignInCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.SignUpCommand;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.VerifyOnboardingIdentityCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Password;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Username;
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.AuthenticatedUserResource;
@@ -17,6 +18,7 @@ import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.SignInResource;
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.SignUpResource;
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.UserResource;
+import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.VerifyOnboardingIdentityResource;
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.transform.AuthenticatedUserResourceFromEntityAssembler;
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.transform.SignInCommandFromResourceAssembler;
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.transform.SignUpCommandFromResourceAssembler;
@@ -172,6 +174,31 @@ public class AuthenticationController {
                 authResult.refreshToken()
         );
         return ResponseEntity.ok(authResource);
+    }
+
+    /**
+     * Completes onboarding by verifying the pending user's DNI via RENIEC, creating their profile,
+     * and activating the account.
+     */
+    @PostMapping("/onboarding/verify-identity")
+    public ResponseEntity<UserResource> verifyOnboardingIdentity(
+            @jakarta.validation.Valid @RequestBody VerifyOnboardingIdentityResource resource) {
+        VerifyOnboardingIdentityCommand command = new VerifyOnboardingIdentityCommand(
+                resource.email(),
+                resource.dni(),
+                resource.fullLegalNames(),
+                resource.dateOfBirth(),
+                resource.phoneCountryCode(),
+                resource.mobilePhone(),
+                resource.monthlyIncomeAmount(),
+                resource.monthlyIncomeCurrency(),
+                resource.employmentStatus()
+        );
+        var user = userCommandService.handle(command);
+        if (user.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(UserResourceFromEntityAssembler.toResourceFromEntity(user.get()));
     }
 }
 

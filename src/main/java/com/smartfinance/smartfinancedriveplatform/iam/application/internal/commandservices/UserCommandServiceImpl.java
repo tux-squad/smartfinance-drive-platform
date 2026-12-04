@@ -17,6 +17,7 @@ import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.Requ
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.SignInCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.UpdateUserRoleCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.SignUpCommand;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.VerifyOnboardingIdentityCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.CorporateVerificationInitiated;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.CorporateVerificationResult;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.CorporateVerificationSessionStatus;
@@ -27,7 +28,12 @@ import com.smartfinance.smartfinancedriveplatform.iam.domain.repositories.Corpor
 import com.smartfinance.smartfinancedriveplatform.iam.domain.repositories.UserRepository;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.services.HashingService;
 import com.smartfinance.smartfinancedriveplatform.partners.domain.model.valueobjects.CorporateEntityType;
+import com.smartfinance.smartfinancedriveplatform.profiles.application.commandservices.ProfileCommandService;
+import com.smartfinance.smartfinancedriveplatform.profiles.application.outboundservices.ReniecDniVerifierService;
+import com.smartfinance.smartfinancedriveplatform.profiles.domain.model.commands.CreateProfileCommand;
+import com.smartfinance.smartfinancedriveplatform.profiles.domain.model.valueobjects.UserId;
 import com.smartfinance.smartfinancedriveplatform.shared.domain.exceptions.DomainValidationException;
+import com.smartfinance.smartfinancedriveplatform.shared.domain.model.valueobjects.Money;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +70,8 @@ public class UserCommandServiceImpl implements UserCommandService {
     private final EmailSenderService emailSenderService;
     private final com.smartfinance.smartfinancedriveplatform.partners.domain.repositories.FinancialEntityRepository financialEntityRepository;
     private final com.smartfinance.smartfinancedriveplatform.partners.domain.repositories.DealershipRepository dealershipRepository;
+    private final ReniecDniVerifierService reniecDniVerifierService;
+    private final ProfileCommandService profileCommandService;
 
     @Autowired
     public UserCommandServiceImpl(UserRepository userRepository,
@@ -79,7 +87,9 @@ public class UserCommandServiceImpl implements UserCommandService {
                                   OtpGeneratorService otpGeneratorService,
                                   EmailSenderService emailSenderService,
                                   com.smartfinance.smartfinancedriveplatform.partners.domain.repositories.FinancialEntityRepository financialEntityRepository,
-                                  com.smartfinance.smartfinancedriveplatform.partners.domain.repositories.DealershipRepository dealershipRepository) {
+                                  com.smartfinance.smartfinancedriveplatform.partners.domain.repositories.DealershipRepository dealershipRepository,
+                                  ReniecDniVerifierService reniecDniVerifierService,
+                                  ProfileCommandService profileCommandService) {
         this.userRepository = userRepository;
         this.hashingService = hashingService;
         this.tokenService = tokenService;
@@ -94,6 +104,8 @@ public class UserCommandServiceImpl implements UserCommandService {
         this.emailSenderService = emailSenderService;
         this.financialEntityRepository = financialEntityRepository;
         this.dealershipRepository = dealershipRepository;
+        this.reniecDniVerifierService = reniecDniVerifierService;
+        this.profileCommandService = profileCommandService;
     }
 
     public UserCommandServiceImpl(UserRepository userRepository,
@@ -103,7 +115,7 @@ public class UserCommandServiceImpl implements UserCommandService {
                                   com.smartfinance.smartfinancedriveplatform.iam.infrastructure.tokens.jwt.services.TokenBlacklistService tokenBlacklistService,
                                   com.smartfinance.smartfinancedriveplatform.partners.application.outboundservices.SunatRucVerifierService sunatRucVerifierService,
                                   com.smartfinance.smartfinancedriveplatform.partners.application.commandservices.FinancialEntityCommandService financialEntityCommandService) {
-        this(userRepository, hashingService, tokenService, googleTokenVerifierService, tokenBlacklistService, sunatRucVerifierService, financialEntityCommandService, null, null, null, null, null, null, null);
+        this(userRepository, hashingService, tokenService, googleTokenVerifierService, tokenBlacklistService, sunatRucVerifierService, financialEntityCommandService, null, null, null, null, null, null, null, null, null);
     }
 
     private static final long PENDING_VERIFICATION_TTL_HOURS = 24;
@@ -562,6 +574,57 @@ public class UserCommandServiceImpl implements UserCommandService {
                 profileName,
                 "Cuenta corporativa verificada y perfil vinculado exitosamente."
         );
+    }
+
+    @Override
+    @Transactional
+    public Optional<User> handle(VerifyOnboardingIdentityCommand command) {
+        if (command == null || command.email() == null || command.email().isBlank()) {
+            throw new DomainValidationException("iam.error.email.required");
+        }
+        String normalizedEmail = command.email().trim().toLowerCase();
+        User user = userRepository.findByUsername(new Username(normalizedEmail))
+                .orElseThrow(() -> new DomainValidationException("iam.error.userNotFound"));
+
+        if (!user.isEmailVerified()) {
+            throw new DomainValidationException("iam.error.emailNotVerified");
+        }
+        if (user.isActive()) {
+            throw new DomainValidationException("iam.error.accountAlreadyActive");
+        }
+
+        if (reniecDniVerifierService == null || profileCommandService == null) {
+            throw new IllegalStateException("iam.error.onboardingDependenciesUnavailable");
+        }
+
+        var dniInfo = reniecDniVerifierService.verifyDni(command.dni())
+                .orElseThrow(() -> new DomainValidationException("profiles.error.dniNotVerified"));
+
+        String resolvedFullNames = (dniInfo.fullLegalName() != null && !dniInfo.fullLegalName().isBlank())
+                ? dniInfo.fullLegalName().trim()
+                : command.fullLegalNames();
+
+        if (resolvedFullNames == null || resolvedFullNames.isBlank()) {
+            throw new DomainValidationException("profiles.error.fullLegalNames.required");
+        }
+
+        CreateProfileCommand createProfileCommand = new CreateProfileCommand(
+                new UserId(String.valueOf(user.getId())),
+                normalizedEmail,
+                command.dni().trim(),
+                resolvedFullNames,
+                command.dateOfBirth(),
+                command.phoneCountryCode(),
+                command.mobilePhone(),
+                new Money(command.monthlyIncomeAmount(), command.monthlyIncomeCurrency()),
+                command.employmentStatus()
+        );
+        profileCommandService.handle(createProfileCommand);
+
+        user.markIdentityVerified();
+        User savedUser = userRepository.save(user);
+        LOGGER.info("User [{}] completed DNI identity verification and is now ACTIVE", maskEmail(normalizedEmail));
+        return Optional.of(savedUser);
     }
 
     private static String maskEmail(String email) {
