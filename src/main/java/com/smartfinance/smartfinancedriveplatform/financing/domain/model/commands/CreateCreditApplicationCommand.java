@@ -16,5 +16,20 @@ public record CreateCreditApplicationCommand(
     Money downPayment,
     int termMonths,
     Money monthlyIncome,
-    String employmentStatus
-) {}
+    String employmentStatus,
+    boolean sandbox
+) {
+    public CreateCreditApplicationCommand(
+            String applicantUserId,
+            UUID vehicleId,
+            UUID financialEntityId,
+            UUID simulationId,
+            Money requestedAmount,
+            Money downPayment,
+            int termMonths,
+            Money monthlyIncome,
+            String employmentStatus) {
+        this(applicantUserId, vehicleId, financialEntityId, simulationId, requestedAmount,
+                downPayment, termMonths, monthlyIncome, employmentStatus, false);
+    }
+}

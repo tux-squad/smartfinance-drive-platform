@@ -124,6 +124,6 @@ public final class SimulationPersistenceAssembler {
                 new Money(entity.getTotalInterest(), currency),
                 new Money(entity.getTotalAmount(), currency),
                 periods
-        );
+        ).withCreatedAt(entity.getCreatedAt());
     }
 }

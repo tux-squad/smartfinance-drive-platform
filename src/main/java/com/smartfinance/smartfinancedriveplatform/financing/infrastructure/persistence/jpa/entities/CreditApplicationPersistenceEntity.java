@@ -60,4 +60,7 @@ public class CreditApplicationPersistenceEntity extends AuditableAbstractPersist
 
     @Column(name = "notes", length = 1000)
     private String notes;
+
+    @Column(name = "sandbox", nullable = false)
+    private boolean sandbox = false;
 }

@@ -34,7 +34,8 @@ public class CreditApplicationCommandServiceImpl implements CreditApplicationCom
                 command.downPayment(),
                 command.termMonths(),
                 command.monthlyIncome(),
-                command.employmentStatus()
+                command.employmentStatus(),
+                command.sandbox()
         );
         CreditApplication saved = creditApplicationRepository.save(application);
         return Optional.of(saved);

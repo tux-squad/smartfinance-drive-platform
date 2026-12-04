@@ -1,6 +1,7 @@
 package com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.resources;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -29,5 +30,6 @@ public record SimulationResource(
         BigDecimal discountRate,
         LocalDate startDate,
         FinancialMetricsResource metrics,
-        List<PaymentPeriodResource> paymentSchedule
+        List<PaymentPeriodResource> paymentSchedule,
+        Instant createdAt
 ) {}

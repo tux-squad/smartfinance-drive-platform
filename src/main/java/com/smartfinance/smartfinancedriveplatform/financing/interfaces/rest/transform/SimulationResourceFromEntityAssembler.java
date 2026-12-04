@@ -53,7 +53,8 @@ public final class SimulationResourceFromEntityAssembler {
                 entity.getDiscountRate() != null ? entity.getDiscountRate().value() : null,
                 entity.getStartDate(),
                 metrics,
-                schedule
+                schedule,
+                entity.getCreatedAt()
         );
     }
 
