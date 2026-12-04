@@ -79,6 +79,7 @@ public class WebSecurityConfig {
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/actuator/health").permitAll();
                     auth.requestMatchers("/api/v1/auth/**").permitAll();
                     auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/vehicles", "/api/v1/vehicles/**").permitAll();
                     if (swaggerEnabled) {
