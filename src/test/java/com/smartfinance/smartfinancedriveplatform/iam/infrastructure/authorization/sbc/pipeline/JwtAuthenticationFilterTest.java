@@ -70,6 +70,27 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    @DisplayName("Should authenticate scoped onboarding token for SUNAT RUC and corporate lookup endpoints")
+    void shouldAuthenticateOnboardingTokenForRucLookupPaths() throws Exception {
+        String onboardingToken = jwtTokenService.generateOnboardingToken(101L, "user@example.com");
+
+        for (String path : new String[]{
+                "/api/v1/partners/sunat/ruc/20100047218",
+                "/api/v1/partners/corporate-verification/lookup/20100047218"
+        }) {
+            SecurityContextHolder.clearContext();
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
+            request.addHeader("Authorization", "Bearer " + onboardingToken);
+            filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            assertNotNull(auth, "Expected authentication for path: " + path);
+            assertTrue(auth.isAuthenticated());
+            assertTrue(auth.getAuthorities().stream().anyMatch(a -> "ROLE_ONBOARDING".equals(a.getAuthority())));
+        }
+    }
+
+    @Test
     @DisplayName("Should reject scoped onboarding token on non-onboarding endpoints")
     void shouldNotAuthenticateOnboardingTokenForNonOnboardingPath() throws Exception {
         String onboardingToken = jwtTokenService.generateOnboardingToken(101L, "user@example.com");
