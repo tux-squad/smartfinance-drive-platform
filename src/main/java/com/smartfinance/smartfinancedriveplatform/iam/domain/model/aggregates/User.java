@@ -33,6 +33,8 @@ public class User extends AbstractDomainAggregateRoot<User> {
     private boolean emailVerified;
     private boolean identityVerified;
     private Instant createdAt;
+    private boolean termsAccepted = true;
+    private Instant termsAcceptedAt;
 
     /**
      * Full reconstitution constructor for persistence adapters.
@@ -210,5 +212,11 @@ public class User extends AbstractDomainAggregateRoot<User> {
      */
     public boolean isActive() {
         return this.accountStatus == AccountStatus.ACTIVE;
+    }
+
+    public User withTermsAcceptance(boolean termsAccepted, Instant termsAcceptedAt) {
+        this.termsAccepted = termsAccepted;
+        this.termsAcceptedAt = termsAcceptedAt;
+        return this;
     }
 }

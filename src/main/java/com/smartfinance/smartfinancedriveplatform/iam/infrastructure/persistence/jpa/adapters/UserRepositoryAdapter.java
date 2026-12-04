@@ -94,6 +94,8 @@ public class UserRepositoryAdapter implements UserRepository {
         if (domain.getCreatedAt() != null) {
             entity.setCreatedAt(domain.getCreatedAt());
         }
+        entity.setTermsAccepted(domain.isTermsAccepted());
+        entity.setTermsAcceptedAt(domain.getTermsAcceptedAt());
         return entity;
     }
 
@@ -110,6 +112,6 @@ public class UserRepositoryAdapter implements UserRepository {
                 entity.isEmailVerified(),
                 entity.isIdentityVerified(),
                 entity.getCreatedAt()
-        );
+        ).withTermsAcceptance(entity.isTermsAccepted(), entity.getTermsAcceptedAt());
     }
 }
