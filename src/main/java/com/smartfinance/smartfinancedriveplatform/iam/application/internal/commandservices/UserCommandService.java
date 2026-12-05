@@ -1,6 +1,7 @@
 package com.smartfinance.smartfinancedriveplatform.iam.application.internal.commandservices;
 
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.aggregates.User;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.CompleteOnboardingRegistrationCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.ConfirmCorporateVerificationCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.ForgotPasswordCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.GoogleSignInCommand;
@@ -51,4 +52,6 @@ public interface UserCommandService {
     CorporateVerificationResult handle(ConfirmCorporateVerificationCommand command);
 
     Optional<User> handle(VerifyOnboardingIdentityCommand command);
+
+    Optional<AuthenticationResult> handle(CompleteOnboardingRegistrationCommand command);
 }
