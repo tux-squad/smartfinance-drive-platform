@@ -64,7 +64,10 @@ public class DealershipRepositoryAdapter implements DealershipRepository {
 
     @Override
     public Page<Dealership> findAll(String search, Pageable pageable) {
-        return repository.findAllActiveWithSearch(search, pageable).map(DealershipPersistenceAssembler::toDomain);
+        if (search == null || search.isBlank()) {
+            return repository.findByActiveTrue(pageable).map(DealershipPersistenceAssembler::toDomain);
+        }
+        return repository.findAllActiveWithSearch(search.trim(), pageable).map(DealershipPersistenceAssembler::toDomain);
     }
 
     @Override

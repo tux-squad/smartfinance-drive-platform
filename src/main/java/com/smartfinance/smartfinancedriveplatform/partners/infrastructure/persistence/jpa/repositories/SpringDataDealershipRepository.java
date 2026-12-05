@@ -25,8 +25,10 @@ public interface SpringDataDealershipRepository extends JpaRepository<Dealership
 
     boolean existsByName(String name);
 
+    Page<DealershipPersistenceEntity> findByActiveTrue(Pageable pageable);
+
     @Query("SELECT d FROM DealershipPersistenceEntity d WHERE d.active = true AND " +
-           "(:search IS NULL OR LOWER(d.name) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(d.ruc) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "(LOWER(d.name) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(d.ruc) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<DealershipPersistenceEntity> findAllActiveWithSearch(@Param("search") String search, Pageable pageable);
 
     int countByActive(boolean active);
