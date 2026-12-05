@@ -151,7 +151,6 @@ class CompleteOnboardingRegistrationTest {
         when(sunatRucVerifierService.verifyRuc("20349887714")).thenReturn(Optional.of(
                 new SunatRucInfo("20349887714", "AUTOLAND PERU S.A.", "ACTIVO", "HABIDO",
                         "SOCIEDAD ANONIMA", "150101", "AV. JAVIER PRADO 123", "4510")));
-        when(dealershipRepository.findByRuc("20349887714")).thenReturn(Optional.empty());
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             return new User(20L, u.getUsername(), u.getPassword(), u.getRoles(), 0, false, null,
@@ -182,7 +181,6 @@ class CompleteOnboardingRegistrationTest {
         when(sunatRucVerifierService.verifyRuc("20100047218")).thenReturn(Optional.of(
                 new SunatRucInfo("20100047218", "BANCO DE CREDITO DEL PERU", "ACTIVO", "HABIDO",
                         "SOCIEDAD ANONIMA", "150101", "CALLE CENTENARIO 156", "6419")));
-        when(financialEntityRepository.findByRuc("20100047218")).thenReturn(Optional.empty());
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             return new User(30L, u.getUsername(), u.getPassword(), u.getRoles(), 0, false, null,
@@ -204,26 +202,32 @@ class CompleteOnboardingRegistrationTest {
     }
 
     @Test
-    @DisplayName("Should never save User when corporate email domain does not match RUC")
-    void shouldNotSaveUserWhenCorporateEmailDomainDisallowed() {
-        when(emailVerificationSessionRepository.findByVerificationToken("ver-tok-bad"))
-                .thenReturn(Optional.of(verifiedSession("hacker@gmail.com", "ver-tok-bad")));
+    @DisplayName("Should allow verified personal email (e.g. gmail) for corporate dealership registration when RUC is valid")
+    void shouldAllowPersonalEmailForDealershipRegistration() {
+        when(emailVerificationSessionRepository.findByVerificationToken("ver-tok-personal"))
+                .thenReturn(Optional.of(verifiedSession("aldospeedcuber@gmail.com", "ver-tok-personal")));
         when(userRepository.findByUsername(any())).thenReturn(Optional.empty());
         when(hashingService.encode("StrongPass123!")).thenReturn("$2a$12$HashedPasswordExampleWithUpperCaseAndDigits123");
-        when(sunatRucVerifierService.verifyRuc("20100047218")).thenReturn(Optional.of(
-                new SunatRucInfo("20100047218", "BANCO DE CREDITO DEL PERU", "ACTIVO", "HABIDO",
-                        "SOCIEDAD ANONIMA", "150101", "CALLE CENTENARIO 156", "6419")));
-        when(financialEntityRepository.findByRuc("20100047218")).thenReturn(Optional.empty());
+        when(sunatRucVerifierService.verifyRuc("20100132592")).thenReturn(Optional.of(
+                new SunatRucInfo("20100132592", "TOYOTA DEL PERU S A", "ACTIVO", "HABIDO",
+                        "SOCIEDAD ANONIMA", "150101", "AV. SANTO TORIBIO 173", "4510")));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            return new User(40L, u.getUsername(), u.getPassword(), u.getRoles(), 0, false, null,
+                    AccountStatus.ACTIVE, true, true, Instant.now());
+        });
+        when(tokenService.generateToken(eq(40L), eq("aldospeedcuber@gmail.com"), any())).thenReturn("toyota-jwt");
+        when(tokenService.generateRefreshToken("aldospeedcuber@gmail.com")).thenReturn("toyota-refresh");
 
         var cmd = new CompleteOnboardingRegistrationCommand(
-                OnboardingAccountType.FINANCIAL_INSTITUTION, "hacker@gmail.com", "StrongPass123!", true, "ver-tok-bad",
+                OnboardingAccountType.DEALERSHIP, "aldospeedcuber@gmail.com", "StrongPass123!", true, "ver-tok-personal",
                 null, null, null, null, null, null, null, null,
-                "20100047218", null, null
+                "20100132592", null, null
         );
 
-        DomainValidationException ex = assertThrows(DomainValidationException.class, () -> userCommandService.handle(cmd));
-        assertEquals("iam.error.corporateEmailDomainNotAllowed", ex.getMessage());
-        verify(userRepository, never()).save(any());
-        verify(financialEntityCommandService, never()).handle(any(com.smartfinance.smartfinancedriveplatform.partners.domain.model.commands.LinkFinancialEntityToUserCommand.class));
+        var result = userCommandService.handle(cmd).orElseThrow();
+        assertEquals("toyota-jwt", result.token());
+        assertTrue(result.user().getRoles().contains(Roles.ROLE_DEALER));
+        verify(dealershipCommandService).handle(any(com.smartfinance.smartfinancedriveplatform.partners.domain.model.commands.LinkDealershipToUserCommand.class));
     }
 }
