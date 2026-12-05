@@ -69,6 +69,35 @@ public class AnalyticsQueryServiceImpl implements AnalyticsQueryService {
     private final SimulationRepository simulationRepository;
     private final UserRepository userRepository;
     private final SubscriptionRepository subscriptionRepository;
+    private final com.smartfinance.smartfinancedriveplatform.shared.application.outboundservices.ExchangeRateService exchangeRateService;
+    private volatile boolean fxRateExplicitlyOverridden = false;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AnalyticsQueryServiceImpl(VehicleQueryService vehicleQueryService,
+                                     VehicleRepository vehicleRepository,
+                                     ProspectRepository prospectRepository,
+                                     TestDriveRepository testDriveRepository,
+                                     DealershipRepository dealershipRepository,
+                                     FinancialEntityQueryService financialEntityQueryService,
+                                     FinancialEntityRepository financialEntityRepository,
+                                     CreditApplicationRepository creditApplicationRepository,
+                                     SimulationRepository simulationRepository,
+                                     UserRepository userRepository,
+                                     SubscriptionRepository subscriptionRepository,
+                                     org.springframework.beans.factory.ObjectProvider<com.smartfinance.smartfinancedriveplatform.shared.application.outboundservices.ExchangeRateService> exchangeRateServiceProvider) {
+        this.vehicleQueryService = vehicleQueryService;
+        this.vehicleRepository = vehicleRepository;
+        this.prospectRepository = prospectRepository;
+        this.testDriveRepository = testDriveRepository;
+        this.dealershipRepository = dealershipRepository;
+        this.financialEntityQueryService = financialEntityQueryService;
+        this.financialEntityRepository = financialEntityRepository;
+        this.creditApplicationRepository = creditApplicationRepository;
+        this.simulationRepository = simulationRepository;
+        this.userRepository = userRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.exchangeRateService = exchangeRateServiceProvider != null ? exchangeRateServiceProvider.getIfAvailable() : null;
+    }
 
     public AnalyticsQueryServiceImpl(VehicleQueryService vehicleQueryService,
                                      VehicleRepository vehicleRepository,
@@ -92,6 +121,7 @@ public class AnalyticsQueryServiceImpl implements AnalyticsQueryService {
         this.simulationRepository = simulationRepository;
         this.userRepository = userRepository;
         this.subscriptionRepository = subscriptionRepository;
+        this.exchangeRateService = null;
     }
 
     @Override
@@ -341,6 +371,12 @@ public class AnalyticsQueryServiceImpl implements AnalyticsQueryService {
     }
 
     public BigDecimal getEffectiveFxRate() {
+        if (!fxRateExplicitlyOverridden && exchangeRateService != null) {
+            var info = exchangeRateService.getUsdToPenRate();
+            if (info != null && info.effectiveRate() != null && info.effectiveRate().compareTo(BigDecimal.ZERO) > 0) {
+                return info.effectiveRate();
+            }
+        }
         if (fxPenToUsd == null || fxPenToUsd.compareTo(BigDecimal.ZERO) <= 0) {
             return DEFAULT_FX_PEN_TO_USD;
         }
@@ -352,6 +388,7 @@ public class AnalyticsQueryServiceImpl implements AnalyticsQueryService {
             throw new IllegalArgumentException("analytics.error.invalidFxRate");
         }
         this.fxPenToUsd = fxPenToUsd;
+        this.fxRateExplicitlyOverridden = true;
     }
 }
 
