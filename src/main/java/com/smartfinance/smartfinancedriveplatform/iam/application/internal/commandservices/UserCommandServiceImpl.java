@@ -6,6 +6,7 @@ import com.smartfinance.smartfinancedriveplatform.iam.application.outboundservic
 import com.smartfinance.smartfinancedriveplatform.iam.application.outboundservices.tokens.TokenService;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.aggregates.CorporateVerificationSession;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.aggregates.User;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.CompleteOnboardingRegistrationCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.ConfirmCorporateVerificationCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.ForgotPasswordCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.GoogleSignInCommand;
@@ -21,10 +22,13 @@ import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.Veri
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.CorporateVerificationInitiated;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.CorporateVerificationResult;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.CorporateVerificationSessionStatus;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.EmailVerificationStatus;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.OnboardingAccountType;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Password;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Roles;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Username;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.repositories.CorporateVerificationSessionRepository;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.repositories.EmailVerificationSessionRepository;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.repositories.UserRepository;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.services.HashingService;
 import com.smartfinance.smartfinancedriveplatform.partners.domain.model.valueobjects.CorporateEntityType;
@@ -72,6 +76,7 @@ public class UserCommandServiceImpl implements UserCommandService {
     private final com.smartfinance.smartfinancedriveplatform.partners.domain.repositories.DealershipRepository dealershipRepository;
     private final ReniecDniVerifierService reniecDniVerifierService;
     private final ProfileCommandService profileCommandService;
+    private final EmailVerificationSessionRepository emailVerificationSessionRepository;
 
     @Autowired
     public UserCommandServiceImpl(UserRepository userRepository,
@@ -89,7 +94,8 @@ public class UserCommandServiceImpl implements UserCommandService {
                                   com.smartfinance.smartfinancedriveplatform.partners.domain.repositories.FinancialEntityRepository financialEntityRepository,
                                   com.smartfinance.smartfinancedriveplatform.partners.domain.repositories.DealershipRepository dealershipRepository,
                                   ReniecDniVerifierService reniecDniVerifierService,
-                                  ProfileCommandService profileCommandService) {
+                                  ProfileCommandService profileCommandService,
+                                  EmailVerificationSessionRepository emailVerificationSessionRepository) {
         this.userRepository = userRepository;
         this.hashingService = hashingService;
         this.tokenService = tokenService;
@@ -106,6 +112,29 @@ public class UserCommandServiceImpl implements UserCommandService {
         this.dealershipRepository = dealershipRepository;
         this.reniecDniVerifierService = reniecDniVerifierService;
         this.profileCommandService = profileCommandService;
+        this.emailVerificationSessionRepository = emailVerificationSessionRepository;
+    }
+
+    public UserCommandServiceImpl(UserRepository userRepository,
+                                  HashingService hashingService,
+                                  TokenService tokenService,
+                                  GoogleTokenVerifierService googleTokenVerifierService,
+                                  com.smartfinance.smartfinancedriveplatform.iam.infrastructure.tokens.jwt.services.TokenBlacklistService tokenBlacklistService,
+                                  com.smartfinance.smartfinancedriveplatform.partners.application.outboundservices.SunatRucVerifierService sunatRucVerifierService,
+                                  com.smartfinance.smartfinancedriveplatform.partners.application.commandservices.FinancialEntityCommandService financialEntityCommandService,
+                                  com.smartfinance.smartfinancedriveplatform.partners.application.commandservices.DealershipCommandService dealershipCommandService,
+                                  com.smartfinance.smartfinancedriveplatform.partners.domain.services.CorporateDomainCatalog corporateDomainCatalog,
+                                  CorporateVerificationSessionRepository corporateVerificationSessionRepository,
+                                  OtpGeneratorService otpGeneratorService,
+                                  EmailSenderService emailSenderService,
+                                  com.smartfinance.smartfinancedriveplatform.partners.domain.repositories.FinancialEntityRepository financialEntityRepository,
+                                  com.smartfinance.smartfinancedriveplatform.partners.domain.repositories.DealershipRepository dealershipRepository,
+                                  ReniecDniVerifierService reniecDniVerifierService,
+                                  ProfileCommandService profileCommandService) {
+        this(userRepository, hashingService, tokenService, googleTokenVerifierService, tokenBlacklistService,
+                sunatRucVerifierService, financialEntityCommandService, dealershipCommandService, corporateDomainCatalog,
+                corporateVerificationSessionRepository, otpGeneratorService, emailSenderService,
+                financialEntityRepository, dealershipRepository, reniecDniVerifierService, profileCommandService, null);
     }
 
     public UserCommandServiceImpl(UserRepository userRepository,
@@ -115,7 +144,7 @@ public class UserCommandServiceImpl implements UserCommandService {
                                   com.smartfinance.smartfinancedriveplatform.iam.infrastructure.tokens.jwt.services.TokenBlacklistService tokenBlacklistService,
                                   com.smartfinance.smartfinancedriveplatform.partners.application.outboundservices.SunatRucVerifierService sunatRucVerifierService,
                                   com.smartfinance.smartfinancedriveplatform.partners.application.commandservices.FinancialEntityCommandService financialEntityCommandService) {
-        this(userRepository, hashingService, tokenService, googleTokenVerifierService, tokenBlacklistService, sunatRucVerifierService, financialEntityCommandService, null, null, null, null, null, null, null, null, null);
+        this(userRepository, hashingService, tokenService, googleTokenVerifierService, tokenBlacklistService, sunatRucVerifierService, financialEntityCommandService, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static final long PENDING_VERIFICATION_TTL_HOURS = 24;
@@ -629,6 +658,179 @@ public class UserCommandServiceImpl implements UserCommandService {
         User savedUser = userRepository.save(user);
         LOGGER.info("User [{}] completed DNI identity verification and is now ACTIVE", maskEmail(normalizedEmail));
         return Optional.of(savedUser);
+    }
+
+    @Override
+    @Transactional
+    public Optional<AuthenticationResult> handle(CompleteOnboardingRegistrationCommand command) {
+        if (command == null || command.accountType() == null) {
+            throw new DomainValidationException("iam.error.accountType.required");
+        }
+        if (!command.termsAccepted()) {
+            throw new DomainValidationException("iam.error.termsNotAccepted");
+        }
+        if (command.email() == null || command.email().isBlank()) {
+            throw new DomainValidationException("iam.error.email.required");
+        }
+
+        String normalizedEmail = command.email().trim().toLowerCase();
+        Username username = new Username(normalizedEmail);
+        Password rawPassword = new Password(command.password());
+        validateVerifiedEmailToken(normalizedEmail, command.verificationToken(), "iam.error.emailNotVerified");
+
+        var existingUserOpt = userRepository.findByUsername(username);
+        if (existingUserOpt.isPresent()) {
+            User existingUser = existingUserOpt.get();
+            if (existingUser.isActive()) {
+                throw new DomainValidationException("iam.error.username.alreadyExists");
+            }
+            userRepository.deleteById(existingUser.getId());
+        }
+
+        String hashedPassword = hashingService.encode(rawPassword.password());
+        User savedUser = switch (command.accountType()) {
+            case BUYER -> completeBuyerRegistration(command, username, hashedPassword, normalizedEmail);
+            case DEALERSHIP, FINANCIAL_INSTITUTION ->
+                    completeCorporateRegistration(command, username, hashedPassword, normalizedEmail);
+        };
+
+        List<String> roleNames = savedUser.getRoles().stream().map(Enum::name).toList();
+        String token = tokenService.generateToken(savedUser.getId(), savedUser.getUsername().username(), roleNames);
+        String refreshToken = tokenService.generateRefreshToken(savedUser.getUsername().username());
+        LOGGER.info("User [{}] completed atomic {} registration and is ACTIVE",
+                maskEmail(normalizedEmail), command.accountType());
+        return Optional.of(new AuthenticationResult(savedUser, token, refreshToken));
+    }
+
+    private void validateVerifiedEmailToken(String expectedEmail, String verificationToken, String errorCode) {
+        if (emailVerificationSessionRepository == null) {
+            throw new IllegalStateException("iam.error.onboardingDependenciesUnavailable");
+        }
+        if (verificationToken == null || verificationToken.isBlank()) {
+            throw new DomainValidationException(errorCode);
+        }
+        var session = emailVerificationSessionRepository.findByVerificationToken(verificationToken.trim())
+                .orElseThrow(() -> new DomainValidationException(errorCode));
+        if (session.getStatus() != EmailVerificationStatus.VERIFIED
+                || !expectedEmail.equalsIgnoreCase(session.getEmail())) {
+            throw new DomainValidationException(errorCode);
+        }
+    }
+
+    private User completeBuyerRegistration(CompleteOnboardingRegistrationCommand command,
+                                           Username username,
+                                           String hashedPassword,
+                                           String normalizedEmail) {
+        if (reniecDniVerifierService == null || profileCommandService == null) {
+            throw new IllegalStateException("iam.error.onboardingDependenciesUnavailable");
+        }
+        if (command.dni() == null || !command.dni().trim().matches("^\\d{8}$")) {
+            throw new DomainValidationException("profiles.error.dniNotVerified");
+        }
+
+        var dniInfo = reniecDniVerifierService.verifyDni(command.dni().trim())
+                .orElseThrow(() -> new DomainValidationException("profiles.error.dniNotVerified"));
+
+        String resolvedFullNames = (dniInfo.fullLegalName() != null && !dniInfo.fullLegalName().isBlank())
+                ? dniInfo.fullLegalName().trim()
+                : command.fullLegalNames();
+        if (resolvedFullNames == null || resolvedFullNames.isBlank()) {
+            throw new DomainValidationException("profiles.error.fullLegalNames.required");
+        }
+
+        User user = new User(username, new Password(hashedPassword), List.of(Roles.ROLE_USER))
+                .withTermsAcceptance(true, Instant.now());
+        User savedUser = userRepository.save(user);
+
+        CreateProfileCommand createProfileCommand = new CreateProfileCommand(
+                new UserId(String.valueOf(savedUser.getId())),
+                normalizedEmail,
+                command.dni().trim(),
+                resolvedFullNames,
+                command.dateOfBirth(),
+                command.phoneCountryCode(),
+                command.mobilePhone(),
+                new Money(command.monthlyIncomeAmount(), command.monthlyIncomeCurrency()),
+                command.employmentStatus()
+        );
+        profileCommandService.handle(createProfileCommand);
+        return savedUser;
+    }
+
+    private User completeCorporateRegistration(CompleteOnboardingRegistrationCommand command,
+                                               Username username,
+                                               String hashedPassword,
+                                               String normalizedEmail) {
+        if (sunatRucVerifierService == null || corporateDomainCatalog == null
+                || dealershipCommandService == null || financialEntityCommandService == null) {
+            throw new IllegalStateException("iam.error.onboardingDependenciesUnavailable");
+        }
+        if (command.ruc() == null || !command.ruc().trim().matches("^\\d{11}$")) {
+            throw new DomainValidationException("partners.error.dealership.ruc.invalid");
+        }
+
+        String ruc = command.ruc().trim();
+        String effectiveCorporateEmail = (command.corporateEmail() != null && !command.corporateEmail().isBlank())
+                ? command.corporateEmail().trim().toLowerCase()
+                : normalizedEmail;
+
+        if (!effectiveCorporateEmail.equals(normalizedEmail)) {
+            validateVerifiedEmailToken(effectiveCorporateEmail, command.corporateVerificationToken(),
+                    "iam.error.corporateVerification.invalidOtp");
+        }
+
+        var rucInfo = sunatRucVerifierService.verifyRuc(ruc)
+                .orElseThrow(() -> new DomainValidationException("iam.error.sunat.rucNotFound"));
+        if (!rucInfo.isActiveAndHabido()) {
+            throw new DomainValidationException("iam.error.sunat.rucNotActiveOrHabido");
+        }
+
+        CorporateEntityType entityType = corporateDomainCatalog.determineEntityType(rucInfo);
+        CorporateEntityType expectedType = (command.accountType() == OnboardingAccountType.DEALERSHIP)
+                ? CorporateEntityType.DEALERSHIP
+                : CorporateEntityType.FINANCIAL_INSTITUTION;
+        if (entityType != expectedType) {
+            throw new DomainValidationException("iam.error.sunat.notAuthorizedCorporateEntity");
+        }
+
+        Set<String> customDomains = new HashSet<>();
+        if (entityType == CorporateEntityType.FINANCIAL_INSTITUTION && financialEntityRepository != null) {
+            financialEntityRepository.findByRuc(ruc).ifPresent(fe -> customDomains.addAll(fe.getAllowedDomains()));
+        } else if (entityType == CorporateEntityType.DEALERSHIP && dealershipRepository != null) {
+            dealershipRepository.findByRuc(ruc).ifPresent(d -> customDomains.addAll(d.getAllowedDomains()));
+        }
+
+        if (!corporateDomainCatalog.isDomainAllowedForRuc(ruc, effectiveCorporateEmail, customDomains)) {
+            throw new DomainValidationException("iam.error.corporateEmailDomainNotAllowed");
+        }
+
+        Roles targetRole = (entityType == CorporateEntityType.DEALERSHIP)
+                ? Roles.ROLE_DEALER
+                : Roles.ROLE_FINANCIAL_INSTITUTION;
+        User user = new User(username, new Password(hashedPassword), List.of(targetRole))
+                .withTermsAcceptance(true, Instant.now());
+        User savedUser = userRepository.save(user);
+
+        if (entityType == CorporateEntityType.DEALERSHIP) {
+            dealershipCommandService.handle(
+                    new com.smartfinance.smartfinancedriveplatform.partners.domain.model.commands.LinkDealershipToUserCommand(
+                            String.valueOf(savedUser.getId()),
+                            ruc,
+                            rucInfo.razonSocial(),
+                            rucInfo.direccion(),
+                            effectiveCorporateEmail
+                    )
+            );
+        } else {
+            financialEntityCommandService.handle(
+                    new com.smartfinance.smartfinancedriveplatform.partners.domain.model.commands.LinkFinancialEntityToUserCommand(
+                            String.valueOf(savedUser.getId()),
+                            ruc,
+                            rucInfo.razonSocial()
+                    )
+            );
+        }
+        return savedUser;
     }
 
     private static String maskEmail(String email) {
