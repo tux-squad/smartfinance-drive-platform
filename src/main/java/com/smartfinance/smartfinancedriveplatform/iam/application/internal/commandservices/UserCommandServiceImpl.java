@@ -793,17 +793,6 @@ public class UserCommandServiceImpl implements UserCommandService {
             throw new DomainValidationException("iam.error.sunat.notAuthorizedCorporateEntity");
         }
 
-        Set<String> customDomains = new HashSet<>();
-        if (entityType == CorporateEntityType.FINANCIAL_INSTITUTION && financialEntityRepository != null) {
-            financialEntityRepository.findByRuc(ruc).ifPresent(fe -> customDomains.addAll(fe.getAllowedDomains()));
-        } else if (entityType == CorporateEntityType.DEALERSHIP && dealershipRepository != null) {
-            dealershipRepository.findByRuc(ruc).ifPresent(d -> customDomains.addAll(d.getAllowedDomains()));
-        }
-
-        if (!corporateDomainCatalog.isDomainAllowedForRuc(ruc, effectiveCorporateEmail, customDomains)) {
-            throw new DomainValidationException("iam.error.corporateEmailDomainNotAllowed");
-        }
-
         Roles targetRole = (entityType == CorporateEntityType.DEALERSHIP)
                 ? Roles.ROLE_DEALER
                 : Roles.ROLE_FINANCIAL_INSTITUTION;
