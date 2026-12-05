@@ -83,7 +83,7 @@ public class WebSecurityConfig {
                     auth.requestMatchers("/api/v1/auth/**").permitAll();
                     auth.requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/experiments/events", "/api/v1/experiments/assignments", "/api/v1/simulations/estimate", "/api/v1/partners/demo-requests").permitAll();
                     auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/dealerships/me").authenticated();
-                    auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/vehicles", "/api/v1/vehicles/**", "/api/v1/dealerships", "/api/v1/dealerships/*", "/api/v1/dealerships/*/vehicles", "/api/v1/billing/plans", "/api/v1/billing/plans/**", "/api/v1/depreciation-projections/public/**").permitAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/vehicles", "/api/v1/vehicles/**", "/api/v1/dealerships", "/api/v1/dealerships/*", "/api/v1/dealerships/*/vehicles", "/api/v1/billing/plans", "/api/v1/billing/plans/**", "/api/v1/depreciation-projections/public/**", "/api/v1/exchange-rate").permitAll();
                     if (swaggerEnabled) {
                         auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
                     } else {
