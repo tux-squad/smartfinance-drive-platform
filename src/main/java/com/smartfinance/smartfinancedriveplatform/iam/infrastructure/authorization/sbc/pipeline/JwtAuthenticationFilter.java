@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 
 /**
  * Filter that intercepts HTTP requests, extracts JWT Bearer token, validates it,
@@ -70,6 +72,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     authentication.setDetails(new com.smartfinance.smartfinancedriveplatform.shared.infrastructure.security.SecurityUtils.AuthenticatedUserDetails(userId, username));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
+                } else if (tokenService.validateOnboardingToken(token) && isOnboardingAllowedPath(request)) {
+                    String username = tokenService.getUsernameFromToken(token);
+                    String userId = tokenService.getUserIdFromToken(token);
+
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(
+                                    username,
+                                    null,
+                                    List.of(new SimpleGrantedAuthority("ROLE_ONBOARDING"))
+                            );
+
+                    authentication.setDetails(new com.smartfinance.smartfinancedriveplatform.shared.infrastructure.security.SecurityUtils.AuthenticatedUserDetails(userId, username));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             }
         } catch (Exception e) {
@@ -77,6 +92,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean isOnboardingAllowedPath(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return path != null && (
+                path.startsWith("/api/v1/profiles/reniec") ||
+                path.startsWith("/api/v1/partners/sunat") ||
+                path.startsWith("/api/v1/partners/corporate-verification/lookup")
+        );
     }
 
     private String parseBearerToken(HttpServletRequest request) {

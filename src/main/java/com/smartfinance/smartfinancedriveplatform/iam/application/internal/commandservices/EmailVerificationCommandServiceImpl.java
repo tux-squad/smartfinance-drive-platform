@@ -4,6 +4,7 @@ import com.smartfinance.smartfinancedriveplatform.iam.application.outboundservic
 import com.smartfinance.smartfinancedriveplatform.iam.application.outboundservices.EmailValidationService;
 import com.smartfinance.smartfinancedriveplatform.iam.application.outboundservices.OtpGeneratorService;
 import com.smartfinance.smartfinancedriveplatform.iam.application.outboundservices.dto.EmailValidationResultDto;
+import com.smartfinance.smartfinancedriveplatform.iam.application.outboundservices.tokens.TokenService;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.aggregates.EmailVerificationSession;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.SendEmailVerificationCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.VerifyEmailCodeCommand;
@@ -37,6 +38,7 @@ public class EmailVerificationCommandServiceImpl implements EmailVerificationCom
     private final OtpGeneratorService otpGeneratorService;
     private final EmailValidationService emailValidationService;
     private final UserRepository userRepository;
+    private final TokenService tokenService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public EmailVerificationCommandServiceImpl(
@@ -44,12 +46,23 @@ public class EmailVerificationCommandServiceImpl implements EmailVerificationCom
             EmailSenderService emailSenderService,
             OtpGeneratorService otpGeneratorService,
             EmailValidationService emailValidationService,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            TokenService tokenService) {
         this.sessionRepository = sessionRepository;
         this.emailSenderService = emailSenderService;
         this.otpGeneratorService = otpGeneratorService;
         this.emailValidationService = emailValidationService;
         this.userRepository = userRepository;
+        this.tokenService = tokenService;
+    }
+
+    public EmailVerificationCommandServiceImpl(
+            EmailVerificationSessionRepository sessionRepository,
+            EmailSenderService emailSenderService,
+            OtpGeneratorService otpGeneratorService,
+            EmailValidationService emailValidationService,
+            UserRepository userRepository) {
+        this(sessionRepository, emailSenderService, otpGeneratorService, emailValidationService, userRepository, null);
     }
 
     public EmailVerificationCommandServiceImpl(
@@ -165,12 +178,19 @@ public class EmailVerificationCommandServiceImpl implements EmailVerificationCom
         }
 
         EmailVerificationSession saved = sessionRepository.save(session);
+        Long verifiedUserId = null;
         if (userRepository != null) {
-            userRepository.findByUsername(new Username(email)).ifPresent(user -> {
+            var userOpt = userRepository.findByUsername(new Username(email));
+            if (userOpt.isPresent()) {
+                var user = userOpt.get();
                 user.markEmailVerified();
                 userRepository.save(user);
-            });
+                verifiedUserId = user.getId();
+            }
         }
+        String onboardingToken = (tokenService != null)
+                ? tokenService.generateOnboardingToken(verifiedUserId, email)
+                : null;
         log.info("Email [{}] verified successfully (session: {})", maskEmail(email), saved.getId());
 
         return new EmailVerificationResult(
@@ -179,6 +199,7 @@ public class EmailVerificationCommandServiceImpl implements EmailVerificationCom
                 saved.getStatus(),
                 saved.getVerifiedAt(),
                 saved.getVerificationToken(),
+                onboardingToken,
                 "Correo electrónico verificado exitosamente."
         );
     }

@@ -13,9 +13,14 @@ public final class CreditApplicationResourceFromEntityAssembler {
     private CreditApplicationResourceFromEntityAssembler() {}
 
     public static CreditApplicationResource toResourceFromEntity(CreditApplication domain) {
+        return toResourceFromEntity(domain, null);
+    }
+
+    public static CreditApplicationResource toResourceFromEntity(CreditApplication domain, String applicantName) {
         return new CreditApplicationResource(
             domain.getId().value(),
             domain.getApplicantUserId(),
+            applicantName,
             domain.getVehicleId(),
             domain.getFinancialEntityId(),
             domain.getSimulationId(),

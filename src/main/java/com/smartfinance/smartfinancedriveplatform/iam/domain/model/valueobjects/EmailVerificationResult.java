@@ -11,6 +11,20 @@ public record EmailVerificationResult(
         EmailVerificationStatus status,
         Instant verifiedAt,
         String verificationToken,
+        String onboardingToken,
         String message
 ) {
+    /**
+     * Convenience constructor preserving backwards compatibility when no onboarding token is issued.
+     */
+    public EmailVerificationResult(
+            boolean verified,
+            String email,
+            EmailVerificationStatus status,
+            Instant verifiedAt,
+            String verificationToken,
+            String message
+    ) {
+        this(verified, email, status, verifiedAt, verificationToken, null, message);
+    }
 }

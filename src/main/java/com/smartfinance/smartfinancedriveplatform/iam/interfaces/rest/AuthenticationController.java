@@ -1,6 +1,7 @@
 package com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest;
 
 import com.smartfinance.smartfinancedriveplatform.iam.application.internal.commandservices.UserCommandService;
+import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.CompleteOnboardingRegistrationCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.ForgotPasswordCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.GoogleSignInCommand;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.RefreshTokenCommand;
@@ -11,6 +12,7 @@ import com.smartfinance.smartfinancedriveplatform.iam.domain.model.commands.Veri
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Password;
 import com.smartfinance.smartfinancedriveplatform.iam.domain.model.valueobjects.Username;
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.AuthenticatedUserResource;
+import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.CompleteOnboardingRegistrationResource;
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.ForgotPasswordResource;
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.GoogleSignInResource;
 import com.smartfinance.smartfinancedriveplatform.iam.interfaces.rest.resources.RefreshTokenResource;
@@ -199,6 +201,44 @@ public class AuthenticationController {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(UserResourceFromEntityAssembler.toResourceFromEntity(user.get()));
+    }
+
+    /**
+     * Completes atomic (all-or-nothing) multi-step registration for Buyer, Dealership,
+     * or Financial Institution accounts, creating the active user and linked profile in one transaction.
+     */
+    @PostMapping("/onboarding/complete")
+    public ResponseEntity<AuthenticatedUserResource> completeOnboardingRegistration(
+            @jakarta.validation.Valid @RequestBody CompleteOnboardingRegistrationResource resource) {
+        CompleteOnboardingRegistrationCommand command = new CompleteOnboardingRegistrationCommand(
+                resource.accountType(),
+                resource.email(),
+                resource.password(),
+                resource.termsAccepted() == null || resource.termsAccepted(),
+                resource.verificationToken(),
+                resource.dni(),
+                resource.fullLegalNames(),
+                resource.dateOfBirth(),
+                resource.phoneCountryCode(),
+                resource.mobilePhone(),
+                resource.monthlyIncomeAmount(),
+                resource.monthlyIncomeCurrency(),
+                resource.employmentStatus(),
+                resource.ruc(),
+                resource.corporateEmail(),
+                resource.corporateVerificationToken()
+        );
+        var authenticatedUser = userCommandService.handle(command);
+        if (authenticatedUser.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+        var authResult = authenticatedUser.get();
+        AuthenticatedUserResource authResource = AuthenticatedUserResourceFromEntityAssembler.toResourceFromEntity(
+                authResult.user(),
+                authResult.token(),
+                authResult.refreshToken()
+        );
+        return new ResponseEntity<>(authResource, HttpStatus.CREATED);
     }
 }
 

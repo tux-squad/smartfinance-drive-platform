@@ -34,6 +34,17 @@ public interface TokenService {
     String generatePasswordResetToken(String username);
 
     /**
+     * Generates a short-lived, scoped onboarding JWT token for a user who has verified their email.
+     *
+     * @param userId   The user ID if already registered, or null.
+     * @param username The verified email / username.
+     * @return The scoped onboarding JWT token string.
+     */
+    default String generateOnboardingToken(Long userId, String username) {
+        return null;
+    }
+
+    /**
      * Validates a JWT token.
      *
      * @param token The token string.
@@ -69,6 +80,13 @@ public interface TokenService {
      */
     default boolean validateResetToken(String token) {
         return validateToken(token, "reset");
+    }
+
+    /**
+     * Validates a JWT token specifically expecting type 'onboarding'.
+     */
+    default boolean validateOnboardingToken(String token) {
+        return validateToken(token, "onboarding");
     }
 
     /**

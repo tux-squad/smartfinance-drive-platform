@@ -153,4 +153,26 @@ class EmailVerificationCommandServiceImplTest {
         assertThrows(DomainValidationException.class,
                 () -> commandService.handle(new VerifyEmailCodeCommand("user@test.com", "abcdef")));
     }
+
+    @Test
+    @DisplayName("Should issue scoped onboarding token when TokenService is configured")
+    void shouldIssueOnboardingTokenWhenTokenServiceConfigured() {
+        var tokenService = mock(com.smartfinance.smartfinancedriveplatform.iam.application.outboundservices.tokens.TokenService.class);
+        var userRepository = mock(com.smartfinance.smartfinancedriveplatform.iam.domain.repositories.UserRepository.class);
+        var service = new EmailVerificationCommandServiceImpl(
+                sessionRepository, emailSenderService, otpGeneratorService, emailValidationService, userRepository, tokenService);
+
+        EmailVerificationSession session = new EmailVerificationSession("user@test.com", "hash-849201");
+        when(sessionRepository.findLatestActiveSession("user@test.com")).thenReturn(Optional.of(session));
+        when(otpGeneratorService.verifyOtp("849201", "hash-849201")).thenReturn(true);
+        when(sessionRepository.save(any(EmailVerificationSession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.findByUsername(any())).thenReturn(Optional.empty());
+        when(tokenService.generateOnboardingToken(null, "user@test.com")).thenReturn("onboarding-jwt-token");
+
+        EmailVerificationResult result = service.handle(new VerifyEmailCodeCommand("user@test.com", "849201"));
+
+        assertTrue(result.verified());
+        assertEquals("onboarding-jwt-token", result.onboardingToken());
+        verify(tokenService).generateOnboardingToken(null, "user@test.com");
+    }
 }
