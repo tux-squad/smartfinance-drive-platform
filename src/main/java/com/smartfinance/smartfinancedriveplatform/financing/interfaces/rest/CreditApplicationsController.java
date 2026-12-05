@@ -11,6 +11,9 @@ import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.reso
 import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.resources.CreditApplicationResource;
 import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.resources.UpdateCreditApplicationStatusResource;
 import com.smartfinance.smartfinancedriveplatform.financing.interfaces.rest.transform.CreditApplicationResourceFromEntityAssembler;
+import com.smartfinance.smartfinancedriveplatform.profiles.domain.model.aggregates.Profile;
+import com.smartfinance.smartfinancedriveplatform.profiles.domain.model.valueobjects.UserId;
+import com.smartfinance.smartfinancedriveplatform.profiles.domain.repositories.ProfileRepository;
 import com.smartfinance.smartfinancedriveplatform.shared.domain.model.valueobjects.Money;
 import com.smartfinance.smartfinancedriveplatform.shared.infrastructure.security.SecurityUtils;
 import org.springframework.http.HttpStatus;
@@ -32,11 +35,26 @@ public class CreditApplicationsController {
 
     private final CreditApplicationCommandService commandService;
     private final CreditApplicationQueryService queryService;
+    private final ProfileRepository profileRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CreditApplicationsController(CreditApplicationCommandService commandService,
+                                        CreditApplicationQueryService queryService,
+                                        org.springframework.beans.factory.ObjectProvider<ProfileRepository> profileRepositoryProvider) {
+        this(commandService, queryService, profileRepositoryProvider != null ? profileRepositoryProvider.getIfAvailable() : null);
+    }
+
+    public CreditApplicationsController(CreditApplicationCommandService commandService,
+                                        CreditApplicationQueryService queryService,
+                                        ProfileRepository profileRepository) {
+        this.commandService = commandService;
+        this.queryService = queryService;
+        this.profileRepository = profileRepository;
+    }
 
     public CreditApplicationsController(CreditApplicationCommandService commandService,
                                         CreditApplicationQueryService queryService) {
-        this.commandService = commandService;
-        this.queryService = queryService;
+        this(commandService, queryService, (ProfileRepository) null);
     }
 
     /**
@@ -62,7 +80,7 @@ public class CreditApplicationsController {
         var resultOpt = commandService.handle(command);
         return resultOpt
                 .map(app -> new ResponseEntity<>(
-                        CreditApplicationResourceFromEntityAssembler.toResourceFromEntity(app),
+                        toEnrichedResource(app),
                         HttpStatus.CREATED
                 ))
                 .orElseGet(() -> ResponseEntity.badRequest().build());
@@ -79,7 +97,7 @@ public class CreditApplicationsController {
         var query = new GetCreditApplicationsByApplicantQuery(authUserId);
         var applications = queryService.handle(query);
         var resources = applications.stream()
-                .map(CreditApplicationResourceFromEntityAssembler::toResourceFromEntity)
+                .map(this::toEnrichedResource)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(resources);
     }
@@ -94,7 +112,7 @@ public class CreditApplicationsController {
         var query = new GetCreditApplicationByIdQuery(new CreditApplicationId(id));
         var appOpt = queryService.handle(query);
         return appOpt
-                .map(app -> ResponseEntity.ok(CreditApplicationResourceFromEntityAssembler.toResourceFromEntity(app)))
+                .map(app -> ResponseEntity.ok(toEnrichedResource(app)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -114,7 +132,17 @@ public class CreditApplicationsController {
         );
         var updatedOpt = commandService.handle(command);
         return updatedOpt
-                .map(app -> ResponseEntity.ok(CreditApplicationResourceFromEntityAssembler.toResourceFromEntity(app)))
+                .map(app -> ResponseEntity.ok(toEnrichedResource(app)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    private CreditApplicationResource toEnrichedResource(com.smartfinance.smartfinancedriveplatform.financing.domain.model.aggregates.CreditApplication app) {
+        String applicantName = null;
+        if (profileRepository != null && app.getApplicantUserId() != null && !app.getApplicantUserId().isBlank()) {
+            applicantName = profileRepository.findByUserId(new UserId(app.getApplicantUserId()))
+                    .map(Profile::getFullLegalNames)
+                    .orElse(null);
+        }
+        return CreditApplicationResourceFromEntityAssembler.toResourceFromEntity(app, applicantName);
     }
 }
